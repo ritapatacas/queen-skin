@@ -6,8 +6,8 @@
 export const config = { runtime: "edge" };
 
 const MODEL = "gemini-3.8-flash";
-const GEMINI_TIMEOUT_MS = 10_000;
-const SAFESPOT_TIMEOUT_MS = 12_000; // total must stay under Vercel's 25s first-byte limit
+const GEMINI_TIMEOUT_MS = 6_000;
+const SAFESPOT_TIMEOUT_MS = 16_000; // total must stay under Vercel's 25s first-byte limit
 
 type Msg = { role: "user" | "model"; parts: { text: string }[] };
 
