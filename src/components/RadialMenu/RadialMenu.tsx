@@ -54,10 +54,11 @@ const CONTAINER_H = B + A + G;  // same
 // Button center = (46 + 28, 0 + 28) = (74, 28) from container's top-left
 // Action center relative to container:
 
+// Button sits at the bottom-right of the container; actions open upward.
 const BTN_X = CONTAINER_W - B; // right-aligned at 46
-const BTN_Y = 0;
+const BTN_Y = CONTAINER_H - B;
 const CX = BTN_X + B / 2; // center X = 74
-const CY = BTN_Y + B / 2; // center Y = 28
+const CY = BTN_Y + B / 2;
 
 interface GridPos {
   col: number;
@@ -74,7 +75,7 @@ function getActionCenter(index: number): { x: number; y: number } {
   const g = GRID_POS[index];
   return {
     x: CX + (g.col - 1) * (A + G),
-    y: CY + g.row * (A + G),
+    y: CY - g.row * (A + G),
   };
 }
 
@@ -314,8 +315,8 @@ export const RadialMenu: React.FC<RadialMenuProps> = ({
       className={className}
       style={{
         position: 'fixed',
-        top: '1rem',
-        right: '1rem',
+        bottom: '1.5rem',
+        right: '1.5rem',
         width: CONTAINER_W,
         height: CONTAINER_H,
         zIndex: DEFAULT_CONFIG.zIndex,

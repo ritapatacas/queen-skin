@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { useProductGrid } from "./productGrid/useProductGrid";
 import { RadialMenu, useRadialMenuItems } from "./components/RadialMenu";
+import { SwipeableSections } from "./components/SwipeableSections";
 import { SkinChat } from "./chat/SkinChat";
 import { buildSystemPrompt } from "./chat/buildSystemPrompt";
 
@@ -349,6 +350,18 @@ function Badge({ label, color, bg }: { label: string; color: string; bg: string 
   );
 }
 
+function useIsMobile() {
+  const [isMobile, setIsMobile] = useState(false);
+  useEffect(() => {
+    const mql = window.matchMedia("(max-width: 767px)");
+    setIsMobile(mql.matches);
+    const handler = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+    mql.addEventListener("change", handler);
+    return () => mql.removeEventListener("change", handler);
+  }, []);
+  return isMobile;
+}
+
 export default function App() {
   const [selectedProduct, setSelectedProduct] = useState<null | typeof products[0]>(null);
   const [hoveredStep, setHoveredStep] = useState<{ routineIdx: number; productId: number } | null>(null);
@@ -360,6 +373,10 @@ export default function App() {
   const subNavRef = useRef<HTMLDivElement>(null);
   const [navHeight, setNavHeight] = useState(0);
   const [stickyOffset, setStickyOffset] = useState(0);
+
+  // Mobile swipe navigation
+  const isMobile = useIsMobile();
+  const mobileHeaderRef = useRef<HTMLElement>(null);
 
   // Radial menu handlers
   const handleNight = useCallback(() => {
@@ -422,6 +439,17 @@ export default function App() {
     return () => observer.disconnect();
   }, [activeTab]);
 
+  // Card-swap scrolling on the routine tabs: the cards carry scrollSnapAlign,
+  // but snapping only happens if the page scroller declares scroll-snap-type.
+  // Scoped to these tabs so long pages (Products/More) scroll freely.
+  useEffect(() => {
+    const snap = !isMobile && (activeTab === "noite" || activeTab === "manha");
+    document.documentElement.style.scrollSnapType = snap ? "y mandatory" : "";
+    return () => {
+      document.documentElement.style.scrollSnapType = "";
+    };
+  }, [activeTab, isMobile]);
+
   useEffect(() => {
     if (!selectedProduct) return;
     const handler = (e: KeyboardEvent) => {
@@ -433,25 +461,359 @@ export default function App() {
 
   const categories = ["todos", ...new Set(products.map(p => p.category))];
 
+  // Mobile section content helpers (recreated on each render, captures state via closure)
+  const coverCard = (title: string, color: string, hasNext?: boolean) => (
+    <div style={{
+      height: "100dvh",
+      scrollSnapAlign: "start",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "flex-start",
+      background: color,
+      color: "var(--white)",
+      position: "relative",
+    }}>
+      <div style={{
+        fontFamily: FONT_DISPLAY,
+        fontSize: "clamp(4rem, 12vw, 8rem)",
+        lineHeight: 1,
+        textTransform: "lowercase",
+        letterSpacing: "-0.01em",
+        paddingLeft: "2rem",
+      }}>
+        {title}
+      </div>
+      {hasNext && (
+        <div style={{
+          position: "absolute",
+          right: "0.75rem",
+          top: "50%",
+          transform: "translateY(-50%)",
+          color: TEXT_ON_COLOR_STRONG,
+          fontSize: "1.5rem",
+          opacity: 0.5,
+        }}>
+          <i className="fa-solid fa-chevron-right" />
+        </div>
+      )}
+      <div style={{
+        position: "absolute",
+        bottom: "2rem",
+        left: "50%",
+        transform: "translateX(-50%)",
+        color: TEXT_ON_COLOR_STRONG,
+        fontSize: "1.2rem",
+        opacity: 0.7,
+      }}>
+        <i className="fa-solid fa-chevron-down" style={{ animation: "float 2s ease-in-out infinite" }} />
+      </div>
+    </div>
+  );
+
+  const renderMobileRoutines = (timeOfDay: string) =>
+    ROUTINES.filter(r => r.timeOfDay === timeOfDay).map((routine, idx) => (
+      <div
+        key={idx}
+        style={{
+          background: routine.color,
+          minHeight: "100dvh",
+          scrollSnapAlign: "start",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "center",
+        }}
+      >
+          <div style={{ maxWidth: 960, margin: "0 auto", width: "100%", padding: "2rem 1.5rem", position: "relative" }}>
+          {hoveredStep?.routineIdx === idx && (() => {
+            const hoverProduct = productById.get(hoveredStep.productId);
+            if (!hoverProduct) return null;
+            return (
+              <img
+                src={import.meta.env.BASE_URL + "products/cropped/" + hoverProduct.image}
+                alt={hoverProduct.name}
+                style={{
+                  position: "absolute",
+                  right: "1.5rem",
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                  maxHeight: "min(45vh, 340px)",
+                  maxWidth: "min(28vw, 260px)",
+                  objectFit: "contain",
+                  pointerEvents: "none",
+                }}
+              />
+            );
+          })()}
+          <h3
+            style={{
+              fontFamily: FONT_DISPLAY,
+              margin: "0 0 1.25rem",
+              fontSize: "clamp(4.2rem, 8vw, 6rem)",
+              fontWeight: "normal",
+              color: routine.textColor,
+              letterSpacing: "-0.01em",
+              textTransform: "lowercase",
+            }}
+          >
+            {routine.title}
+          </h3>
+          <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem", maxWidth: 600 }}>
+            {routine.steps.map(step => (
+              <div key={step.num} style={{ display: "flex", flexDirection: "column" }}>
+                {(() => {
+                  const found = products.find(p => p.id === step.productId);
+                  return (
+                    <>
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+                        <span
+                          style={{
+                            minWidth: 26,
+                            height: 26,
+                            borderRadius: "0%",
+                            background: OVERLAY_ON_COLOR_SOFT,
+                            color: routine.textColor,
+                            fontSize: "0.72rem",
+                            fontWeight: 700,
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            flexShrink: 0,
+                          }}
+                        >
+                          {step.num}
+                        </span>
+                        <span style={{ fontFamily: FONT_DISPLAY, fontSize: "1.4rem", fontWeight: 900, color: routine.textColor, textTransform: "lowercase", paddingBottom: "0.1rem" }}>
+                          {found ? (
+                            <span
+                              onClick={() => setSelectedProduct(found)}
+                              onMouseEnter={() => setHoveredStep({ routineIdx: idx, productId: found.id })}
+                              onMouseLeave={() => setHoveredStep(null)}
+                              className="product-link"
+                              style={{ color: routine.textColor, cursor: "pointer" }}
+                            >
+                              {step.name}
+                            </span>
+                          ) : step.name}
+                        </span>
+                      </div>
+                      {(step.note || found?.applicationTime) && (
+                        <span style={{ fontFamily: FONT_LIGHT, fontSize: "0.78rem", color: "rgba(235,235,245,0.7)", marginTop: "-0.25rem", paddingLeft: "calc(26px + 0.75rem)" }}>
+                          {[step.note, found?.applicationTime].filter(Boolean).join(" · ")}
+                        </span>
+                      )}
+                    </>
+                  );
+                })()}
+              </div>
+            ))}
+          </div>
+          {routine.warning && (
+            <div
+              style={{
+                marginTop: "1rem",
+                padding: "0.5rem 0.75rem",
+                background: OVERLAY_ON_COLOR,
+                borderRadius: "1px",
+                fontSize: "0.75rem",
+                color: routine.textColor,
+                fontWeight: 500,
+                lineHeight: 1.5,
+              }}
+            >
+              <i className="fa-solid fa-triangle-exclamation fa" style={{ color: "var(--white)", marginRight: "0.6rem" }}></i>{routine.warning}
+            </div>
+          )}
+          {routine.note && (
+            <div
+              style={{
+                marginTop: "0.75rem",
+                padding: "0.5rem 0.75rem",
+                background: OVERLAY_ON_COLOR_SOFT,
+                borderRadius: "8px",
+                fontSize: "0.75rem",
+                color: "rgba(235,235,245,0.85)",
+                fontStyle: "italic",
+                lineHeight: 1.5,
+              }}
+            >
+              <i className="fa-solid fa-info" style={{ color: "var(--white)", marginRight: "0.6rem" }}></i>{routine.note}
+            </div>
+          )}
+          </div>
+        </div>
+      ));
+
+  const renderMobileProducts = () => (
+    <section style={{ padding: 0 }}>
+      <div style={{ maxWidth: 960, margin: "0 auto", width: "100%", padding: "2rem 1.5rem" }}>
+      <div
+        ref={gridRef}
+        style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 0 }}
+        onMouseMove={handleMouseMove}
+        onMouseLeave={handleMouseLeave}
+      >
+        {(() => {
+          const cellColors = computeCellColors(
+            gridState.occupancy,
+            Math.max(1, gridState.cols),
+            gridState.imageCellIndex,
+            gridState.imageProductId,
+          );
+          return gridState.occupancy.map((productId, i) => {
+            const isVacancy = productId === null;
+            const isImageCell = i === gridState.imageCellIndex;
+            const imageProduct =
+              isImageCell && gridState.imageProductId !== null
+                ? productById.get(gridState.imageProductId)
+                : null;
+            const product = productId !== null ? productById.get(productId) : null;
+            const isHovered = i === hoveredIndex;
+
+            if (isVacancy && !isImageCell) {
+              return (
+                <div
+                  key={`cell-${i}`}
+                  style={{
+                    aspectRatio: "1",
+                    background: cellColors[i],
+                    pointerEvents: "none",
+                  }}
+                />
+              );
+            }
+
+            if (isVacancy && isImageCell && imageProduct) {
+              return (
+                <article
+                  key={`cell-${i}`}
+                  onClick={() => setSelectedProduct(imageProduct)}
+                  style={{
+                    overflow: "hidden",
+                    cursor: "pointer",
+                    aspectRatio: "1",
+                    position: "relative",
+                    zIndex: isHovered ? 2 : 1,
+                    background: cellColors[i],
+                  }}
+                >
+                  <img
+                    src={import.meta.env.BASE_URL + "products/square/" + imageProduct.image}
+                    alt={imageProduct.name}
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      width: "100%",
+                      height: "100%",
+                      objectFit: "cover",
+                      pointerEvents: "none",
+                    }}
+                  />
+                </article>
+              );
+            }
+
+            if (!product) return null;
+
+            const color = cellColors[i];
+
+            return (
+              <article
+                key={`cell-${i}`}
+                onClick={() => setSelectedProduct(product)}
+                style={{
+                  background: color,
+                  overflow: "hidden",
+                  cursor: "pointer",
+                  aspectRatio: "1",
+                  position: "relative",
+                  zIndex: isHovered ? 2 : 1,
+                }}
+              >
+                <div
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "flex-start",
+                    justifyContent: "center",
+                    overflow: "hidden",
+                  }}
+                >
+                  <h3
+                    style={{
+                      fontFamily: FONT_DISPLAY,
+                      fontWeight: "normal",
+                      fontSize: "clamp(1.6rem, 6vw, 2.8rem)",
+                      color: "var(--white)",
+                      lineHeight: 0.94,
+                      letterSpacing: "-0.01em",
+                      textTransform: "lowercase",
+                      textAlign: "left",
+                      hyphens: "auto",
+                      overflowWrap: "break-word",
+                      padding: "0 1rem",
+                      position: "relative",
+                      zIndex: 1,
+                      margin: 0,
+                    }}
+                  >
+                    {renderEmphasizedName(product.name)}
+                  </h3>
+                </div>
+                <span
+                  style={{
+                    position: "absolute",
+                    top: 12,
+                    right: 12,
+                    background: "rgba(0,0,0,0.25)",
+                    color: "var(--white)",
+                    padding: "0.15rem 0.65rem",
+                    fontSize: "0.55rem",
+                    fontWeight: 700,
+                    letterSpacing: "0.05em",
+                    textTransform: "uppercase",
+                    zIndex: 1,
+                    opacity: isHovered ? 1 : 0,
+                    transition: "opacity 0.3s",
+                  }}
+                >
+                  {product.category}
+                </span>
+              </article>
+            );
+          });
+        })()}
+      </div>
+      </div>
+    </section>
+  );
+
   const chatSystemPrompt = useMemo(
     () => buildSystemPrompt({ products, routines: ROUTINES, weekSchedule, objectives: OBJECTIVES }),
     [],
   );
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--bg-secondary)" }}>
+    <div style={{
+      minHeight: "100vh",
+      background: "var(--bg-secondary)",
+    }}>
       <header
+        ref={isMobile ? mobileHeaderRef : null}
         style={{
           background: "var(--primary)",
-          padding: "4rem 1.5rem 3rem",
+          padding: isMobile ? "3rem 1.5rem" : "4rem 1.5rem 3rem",
           position: "relative",
           overflow: "hidden",
           display: "flex",
           flexDirection: "column",
           justifyContent: "center",
-          minHeight: activeTab === "noite" || activeTab === "manha" || activeTab === "produtos"
-            ? "calc(100dvh - 7rem)"
-            : "calc(100dvh - 2.5rem)",
+          minHeight: isMobile
+            ? "100dvh"
+            : (activeTab === "noite" || activeTab === "manha" || activeTab === "produtos"
+              ? "calc(100dvh - 7rem)"
+              : "calc(100dvh - 2.5rem)"),
           scrollSnapAlign: "start",
           scrollSnapStop: "always",
         }}
@@ -471,12 +833,12 @@ export default function App() {
             style={{
               fontFamily: FONT_DISPLAY,
               fontWeight: "normal",
-              fontSize: "clamp(4.4rem, 12vw, 10rem)",
+              fontSize: isMobile ? "clamp(5rem, 14vw, 10rem)" : "clamp(4.4rem, 12vw, 10rem)",
               lineHeight: 1,
               color: "var(--white)",
               letterSpacing: "0.02em",
               margin: 0,
-              marginTop: "9rem",
+              marginTop: isMobile ? "3rem" : "9rem",
             }}
           >
             Queen Skin
@@ -498,7 +860,7 @@ export default function App() {
             style={{
               fontFamily: FONT_LIGHT,
               fontWeight: 100,
-              fontSize: "1rem",
+              fontSize: isMobile ? "0.9rem" : "1rem",
               color: TEXT_ON_COLOR_STRONG,
               marginTop: "1rem",
               lineHeight: 1.6,
@@ -506,58 +868,71 @@ export default function App() {
               wordBreak: "break-word",
             }}
           >
-            34y · normal skin · prone to acne<br />
-            atrophic scars · enlarged pores · sunspots · black spots
-          </p>
-        </div>
-      </header>
+             34y · normal skin · prone to acne<br />
+             atrophic scars · enlarged pores · sunspots · black spots
+           </p>
+         </div>
+         <div style={{
+           position: "absolute",
+           bottom: "2rem",
+           left: "50%",
+           transform: "translateX(-50%)",
+           color: TEXT_ON_COLOR_STRONG,
+           fontSize: "1.2rem",
+           opacity: 0.7,
+         }}>
+           <i className="fa-solid fa-chevron-down" style={{ animation: "float 2s ease-in-out infinite" }} />
+         </div>
+       </header>
 
-      <nav
-        ref={navRef}
-        style={{
-          position: "sticky",
-          top: 0,
-          zIndex: 20,
-          background: "var(--primary)",
-          borderBottom: `1px solid ${OVERLAY_ON_COLOR}`,
-        }}
-      >
-        <div
+      {!isMobile && (
+        <nav
+          ref={navRef}
           style={{
-            maxWidth: 960,
-            margin: "0 auto",
-            display: "flex",
-            flexWrap: "wrap",
-            rowGap: 0,
-            padding: "0 1.5rem",
+            position: "sticky",
+            top: 0,
+            zIndex: 20,
+            background: "var(--primary)",
+            borderBottom: `1px solid ${OVERLAY_ON_COLOR}`,
           }}
         >
-          {TABS.filter(tab => tab.id !== "mais").map(tab => (
-            <button
-              key={tab.id}
-              onClick={() => { setActiveTab(tab.id); setActiveRoutine(null); }}
-              style={{
-                padding: "1rem 0",
-                marginRight: "2rem",
-                border: "none",
-                background: "none",
-                cursor: "pointer",
-                fontSize: "0.82rem",
-                fontWeight: activeTab === tab.id ? 600 : 400,
-                color: "var(--white)",
-                letterSpacing: "0.03em",
-                borderBottom: activeTab === tab.id ? "2px solid var(--hero-highlight)" : "2px solid transparent",
-                transition: "all 0.15s",
-                fontFamily: FONT_BODY,
-              }}
-            >
-              {tab.id === "mais" ? <i className="fa-solid fa-ellipsis" /> : tab.label}
-            </button>
-          ))}
-        </div>
-      </nav>
+          <div
+            style={{
+              maxWidth: 960,
+              margin: "0 auto",
+              display: "flex",
+              flexWrap: "wrap",
+              rowGap: 0,
+              padding: "0 1.5rem",
+            }}
+          >
+            {TABS.filter(tab => tab.id !== "mais").map(tab => (
+              <button
+                key={tab.id}
+                onClick={() => { setActiveTab(tab.id); setActiveRoutine(null); }}
+                style={{
+                  padding: "1rem 0",
+                  marginRight: "2rem",
+                  border: "none",
+                  background: "none",
+                  cursor: "pointer",
+                  fontSize: "0.82rem",
+                  fontWeight: activeTab === tab.id ? 600 : 400,
+                  color: "var(--white)",
+                  letterSpacing: "0.03em",
+                  borderBottom: activeTab === tab.id ? "2px solid var(--hero-highlight)" : "2px solid transparent",
+                  transition: "all 0.15s",
+                  fontFamily: FONT_BODY,
+                }}
+              >
+                {tab.id === "mais" ? <i className="fa-solid fa-ellipsis" /> : tab.label}
+              </button>
+            ))}
+          </div>
+        </nav>
+      )}
 
-      {(activeTab === "noite" || activeTab === "manha") && (
+      {!isMobile && (activeTab === "noite" || activeTab === "manha") && (
         <div
           ref={subNavRef}
           style={{
@@ -608,7 +983,7 @@ export default function App() {
         </div>
       )}
 
-      {activeTab === "produtos" && (
+      {!isMobile && activeTab === "produtos" && (
         <div
           style={{
             position: "sticky",
@@ -656,481 +1031,684 @@ export default function App() {
       )}
 
       <main style={{ padding: 0 }}>
-        {activeTab === "produtos" && (
-          <section style={{ padding: 0 }}>
-            <div style={{ maxWidth: 960, margin: "0 auto", width: "100%", padding: "2rem 1.5rem" }}>
-            <div
-              ref={gridRef}
-              style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 0 }}
-              onMouseMove={handleMouseMove}
-              onMouseLeave={handleMouseLeave}
-            >
-              {(() => {
-                const cellColors = computeCellColors(
-                  gridState.occupancy,
-                  Math.max(1, gridState.cols),
-                  gridState.imageCellIndex,
-                  gridState.imageProductId,
-                );
-                return gridState.occupancy.map((productId, i) => {
-                  const isVacancy = productId === null;
-                  const isImageCell = i === gridState.imageCellIndex;
-                  const imageProduct =
-                    isImageCell && gridState.imageProductId !== null
-                      ? productById.get(gridState.imageProductId)
-                      : null;
-                  const product = productId !== null ? productById.get(productId) : null;
-                  const isHovered = i === hoveredIndex;
-
-                  if (isVacancy && !isImageCell) {
-                    return (
+        {isMobile ? (
+          activeTab === "mais" ? (
+            <>
+              <section style={{ padding: "1.25rem 1.5rem" }}>
+                <p style={{ color: "var(--text-secondary)", fontSize: "0.85rem", marginBottom: "1.5rem", lineHeight: 1.5 }}>
+                  Night routine by day of the week. The morning routine is always the same.
+                </p>
+                <div style={{ overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: "0.5rem", minWidth: 560 }}>
+                    {weekSchedule.map((day, idx) => (
                       <div
-                        key={`cell-${i}`}
+                        key={idx}
                         style={{
-                          aspectRatio: "1",
-                          background: cellColors[i],
-                          pointerEvents: "none",
-                        }}
-                      />
-                    );
-                  }
-
-                  if (isVacancy && isImageCell && imageProduct) {
-                    return (
-                      <article
-                        key={`cell-${i}`}
-                        onClick={() => setSelectedProduct(imageProduct)}
-                        style={{
-                          overflow: "hidden",
-                          cursor: "pointer",
-                          aspectRatio: "1",
-                          position: "relative",
-                          zIndex: isHovered ? 2 : 1,
-                          background: cellColors[i],
+                          background: "var(--white)",
+                          borderRadius: "12px",
+                          border: `1px solid ${day.color}30`,
+                          padding: "0.75rem 0.4rem",
+                          textAlign: "center",
                         }}
                       >
-                        <img
-                          src={import.meta.env.BASE_URL + "products/square/" + imageProduct.image}
-                          alt={imageProduct.name}
+                        <div style={{ fontWeight: 700, fontSize: "0.85rem", color: day.color, marginBottom: "0.35rem", fontFamily: FONT_BODY }}>
+                          {day.day}
+                        </div>
+                        <div
                           style={{
-                            position: "absolute",
-                            inset: 0,
-                            width: "100%",
-                            height: "100%",
-                            objectFit: "cover",
-                            pointerEvents: "none",
-                          }}
-                        />
-                      </article>
-                    );
-                  }
-
-                  if (!product) return null;
-
-                  const color = cellColors[i];
-
-                  return (
-                    <article
-                      key={`cell-${i}`}
-                      onClick={() => setSelectedProduct(product)}
-                      style={{
-                        background: color,
-                        overflow: "hidden",
-                        cursor: "pointer",
-                        aspectRatio: "1",
-                        position: "relative",
-                        zIndex: isHovered ? 2 : 1,
-                      }}
-                    >
-                      {/* Absolute layer so long names can never stretch the square cell */}
-                      <div
-                        style={{
-                          position: "absolute",
-                          inset: 0,
-                          display: "flex",
-                          flexDirection: "column",
-                          alignItems: "flex-start",
-                          justifyContent: "center",
-                          overflow: "hidden",
-                        }}
-                      >
-                        <h3
-                          style={{
-                            fontFamily: FONT_DISPLAY,
-                            fontWeight: "normal",
-                            fontSize: "clamp(1.6rem, 6vw, 2.8rem)",
-                            color: "var(--white)",
-                            lineHeight: 0.94,
-                            letterSpacing: "-0.01em",
-                            textTransform: "lowercase",
-                            textAlign: "left",
-                            hyphens: "auto",
-                            overflowWrap: "break-word",
-                            padding: "0 1rem",
-                            position: "relative",
-                            zIndex: 1,
-                            margin: 0,
+                            fontSize: "0.6rem",
+                            background: `${day.color}15`,
+                            color: day.color,
+                            borderRadius: "6px",
+                            padding: "0.2rem 0.3rem",
+                            fontWeight: 600,
+                            marginBottom: "0.4rem",
+                            letterSpacing: "0.02em",
                           }}
                         >
-                          {renderEmphasizedName(product.name)}
-                        </h3>
-                      </div>
-                      <span
-                        style={{
-                          position: "absolute",
-                          top: 12,
-                          right: 12,
-                          background: "rgba(0,0,0,0.25)",
-                          color: "var(--white)",
-                          padding: "0.15rem 0.65rem",
-                          fontSize: "0.55rem",
-                          fontWeight: 700,
-                          letterSpacing: "0.05em",
-                          textTransform: "uppercase",
-                          zIndex: 1,
-                          opacity: isHovered ? 1 : 0,
-                          transition: "opacity 0.3s",
-                        }}
-                      >
-                        {product.category}
-                      </span>
-                    </article>
-                  );
-                });
-              })()}
-            </div>
-            </div>
-          </section>
-        )}
-
-        {(activeTab === "noite" || activeTab === "manha") && (
-          <div style={{ display: "flex", flexDirection: "column" }}>
-              {ROUTINES.filter(r => r.timeOfDay === activeTab).map((routine, idx) => (
-                <div
-                  id={`routine-${routine.title}`}
-                  key={idx}
-                  style={{
-                    background: routine.color,
-                    minHeight: `calc(100dvh - ${stickyOffset}px)`,
-                    scrollMarginTop: stickyOffset,
-                    scrollSnapAlign: "start",
-                    scrollSnapStop: "always",
-                    display: "flex",
-                    flexDirection: "column",
-                    justifyContent: "center",
-                  }}
-                >
-                  <div style={{ maxWidth: 960, margin: "0 auto", width: "100%", padding: "2rem 1.5rem", position: "relative" }}>
-                  {hoveredStep?.routineIdx === idx && (() => {
-                    const hoverProduct = productById.get(hoveredStep.productId);
-                    if (!hoverProduct) return null;
-                    return (
-                      <img
-                        src={import.meta.env.BASE_URL + "products/cropped/" + hoverProduct.image}
-                        alt={hoverProduct.name}
-                        style={{
-                          position: "absolute",
-                          right: "1.5rem",
-                          top: "50%",
-                          transform: "translateY(-50%)",
-                          maxHeight: "min(45vh, 340px)",
-                          maxWidth: "min(28vw, 260px)",
-                          objectFit: "contain",
-                          pointerEvents: "none",
-                        }}
-                      />
-                    );
-                  })()}
-                  <h3
-                    style={{
-                      fontFamily: FONT_DISPLAY,
-                      margin: "0 0 1.25rem",
-                      fontSize: "clamp(4.2rem, 8vw, 6rem)",
-                      fontWeight: "normal",
-                      color: routine.textColor,
-                      letterSpacing: "-0.01em",
-                      textTransform: "lowercase",
-                    }}
-                  >
-                    {routine.title}
-                  </h3>
-                  <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem", maxWidth: 600 }}>
-                    {routine.steps.map(step => (
-                      <div key={step.num} style={{ display: "flex", flexDirection: "column" }}>
-                        {(() => {
-                          const found = products.find(p => p.id === step.productId);
-                          return (
-                            <>
-                              <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-                                <span
-                                  style={{
-                                    minWidth: 26,
-                                    height: 26,
-                                    borderRadius: "0%",
-                                    background: OVERLAY_ON_COLOR_SOFT,
-                                    color: routine.textColor,
-                                    fontSize: "0.72rem",
-                                    fontWeight: 700,
-                                    display: "flex",
-                                    alignItems: "center",
-                                    justifyContent: "center",
-                                    flexShrink: 0,
-                                  }}
-                                >
-                                  {step.num}
-                                </span>
-                                <span style={{ fontFamily: FONT_DISPLAY, fontSize: "1.4rem", fontWeight: 900, color: routine.textColor, textTransform: "lowercase", paddingBottom: "0.1rem" }}>
-                                  {found ? (
-                                    <span
-                                      onClick={() => setSelectedProduct(found)}
-                                      onMouseEnter={() => setHoveredStep({ routineIdx: idx, productId: found.id })}
-                                      onMouseLeave={() => setHoveredStep(null)}
-                                      className="product-link"
-                                      style={{ color: routine.textColor, cursor: "pointer" }}
-                                    >
-                                      {step.name}
-                                    </span>
-                                  ) : step.name}
-                                </span>
-                              </div>
-                              {(step.note || found?.applicationTime) && (
-                                <span style={{ fontFamily: FONT_LIGHT, fontSize: "0.78rem", color: "rgba(235,235,245,0.7)", marginTop: "-0.25rem", paddingLeft: "calc(26px + 0.75rem)" }}>
-                                  {[step.note, found?.applicationTime].filter(Boolean).join(" · ")}
-                                </span>
-                              )}
-                            </>
-                          );
-                        })()}
+                          {day.routine}
+                        </div>
+                        {day.products.map((p, i) => (
+                          <div key={i} style={{ fontSize: "0.58rem", color: "var(--text-secondary)", lineHeight: 1.5, wordBreak: "break-word" }}>
+                            {p}
+                          </div>
+                        ))}
                       </div>
                     ))}
                   </div>
-                  {routine.warning && (
-                    <div
-                      style={{
-                        marginTop: "1rem",
-                        padding: "0.5rem 0.75rem",
-                        background: OVERLAY_ON_COLOR,
-                        borderRadius: "1px",
-                        fontSize: "0.75rem",
-                        color: routine.textColor,
-                        fontWeight: 500,
-                        lineHeight: 1.5,
-                      }}
-                    >
-                      <i className="fa-solid fa-triangle-exclamation fa" style={{ color: "var(--white)", marginRight: "0.6rem" }}></i>{routine.warning}
-                    </div>
-                  )}
-                  {routine.note && (
-                    <div
-                      style={{
-                        marginTop: "0.75rem",
-                        padding: "0.5rem 0.75rem",
-                        background: OVERLAY_ON_COLOR_SOFT,
-                        borderRadius: "8px",
-                        fontSize: "0.75rem",
-                        color: "rgba(235,235,245,0.85)",
-                        fontStyle: "italic",
-                        lineHeight: 1.5,
-                      }}
-                    >
-                      <i className="fa-solid fa-info" style={{ color: "var(--white)", marginRight: "0.6rem" }}></i>{routine.note}
-                    </div>
-                  )}
+                </div>
+
+                <div
+                  style={{
+                    marginTop: "2rem",
+                    background: "var(--sandy-beige)",
+                    borderRadius: "16px",
+                    padding: "1.5rem",
+                    border: "1px solid var(--border-light)",
+                  }}
+                >
+                  <h3
+                    style={{
+                      fontFamily: FONT_BODY,
+                      margin: "0 0 1.25rem",
+                      fontSize: "1rem",
+                      fontWeight: 700,
+                      color: "var(--text-primary)",
+                    }}
+                  >
+                    Realistic Expectations
+                  </h3>
+                  <div style={{ display: "grid", gap: "0.75rem" }}>
+                    {EXPECTATIONS.map((item, idx) => (
+                      <div key={idx} style={{ display: "flex", gap: "1rem", alignItems: "flex-start" }}>
+                        <span
+                          style={{
+                            background: item.color,
+                            color: "var(--white)",
+                            borderRadius: "8px",
+                            padding: "0.25rem 0.65rem",
+                            fontSize: "0.72rem",
+                            fontWeight: 700,
+                            whiteSpace: "nowrap",
+                            flexShrink: 0,
+                          }}
+                        >
+                          {item.period}
+                        </span>
+                        <span style={{ fontSize: "0.82rem", color: "var(--text-secondary)", paddingTop: "0.2rem", lineHeight: 1.5 }}>
+                          {item.result}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  <div
+                    style={{
+                      marginTop: "1rem",
+                      padding: "0.75rem 1rem",
+                      background: "var(--bg-secondary)",
+                      borderRadius: "10px",
+                      fontSize: "0.78rem",
+                      color: "var(--text-note)",
+                      lineHeight: 1.6,
+                      border: "1px solid var(--border-light)",
+                    }}
+                  >
+                    <strong>Note:</strong> Depressed scars cannot be eliminated with cosmetics. For relevant
+                    correction of depressions, medical procedures such as microneedling,
+                    radiofrequency, fractional laser or subcision are required.
                   </div>
                 </div>
-              ))}
-          </div>
-        )}
+              </section>
 
-        {activeTab === "mais" && (<>
-          <section style={{ padding: "1.25rem 1.5rem" }}>
-            <p style={{ color: "var(--text-secondary)", fontSize: "0.85rem", marginBottom: "1.5rem", lineHeight: 1.5 }}>
-              Night routine by day of the week. The morning routine is always the same.
-            </p>
-            <div style={{ overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: "0.5rem", minWidth: 560 }}>
-                {weekSchedule.map((day, idx) => (
+              <section style={{ display: "grid", gap: "0.75rem", marginTop: "2rem", padding: "0 1.5rem 5rem" }}>
+                {OBJECTIVES.map((item, idx) => (
                   <div
                     key={idx}
                     style={{
                       background: "var(--white)",
-                      borderRadius: "12px",
-                      border: `1px solid ${day.color}30`,
-                      padding: "0.75rem 0.4rem",
-                      textAlign: "center",
+                      borderRadius: "14px",
+                      border: "1px solid var(--border-light)",
+                      padding: "1.25rem",
+                      display: "flex",
+                      gap: "1.25rem",
+                      alignItems: "flex-start",
                     }}
                   >
-                    <div style={{ fontWeight: 700, fontSize: "0.85rem", color: day.color, marginBottom: "0.35rem", fontFamily: FONT_BODY }}>
-                      {day.day}
+                    <div style={{ minWidth: 120 }}>
+                      <div
+                        style={{
+                          fontFamily: FONT_BODY,
+                          fontWeight: 700,
+                          fontSize: "0.9rem",
+                          color: "var(--text-primary)",
+                          marginBottom: "0.3rem",
+                        }}
+                      >
+                        {item.obj}
+                      </div>
+                      <span
+                        style={{
+                          fontSize: "0.65rem",
+                          background: `${item.color}15`,
+                          color: item.color,
+                          borderRadius: "999px",
+                          padding: "0.15rem 0.5rem",
+                          fontWeight: 600,
+                          letterSpacing: "0.02em",
+                        }}
+                      >
+                        {item.priority}
+                      </span>
                     </div>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", paddingTop: "0.15rem" }}>
+                      {item.products.map((pName, i) => {
+                        const found = products.find(p => `${p.brand} ${p.name}` === pName || p.name === pName);
+                        return (
+                          <span
+                            key={i}
+                            onClick={() => {
+                              if (found) {
+                                setSelectedProduct(found);
+                                setActiveTab("produtos");
+                              }
+                            }}
+                            style={{
+                              padding: "0.3rem 0.7rem",
+                              borderRadius: "8px",
+                              background: `${item.color}10`,
+                              color: item.color,
+                              fontSize: "0.75rem",
+                              fontWeight: 600,
+                              cursor: found ? "pointer" : "default",
+                              border: `1px solid ${item.color}25`,
+                              transition: "background 0.15s",
+                            }}
+                            onMouseEnter={e => {
+                              if (found) e.currentTarget.style.background = `${item.color}20`;
+                            }}
+                            onMouseLeave={e => {
+                              e.currentTarget.style.background = `${item.color}10`;
+                            }}
+                          >
+                            {pName}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </section>
+            </>
+          ) : (
+            <SwipeableSections
+              sections={[
+                { id: "noite", content: <>{coverCard("Night", "var(--treatment)", true)}{renderMobileRoutines("noite")}</> },
+                { id: "manha", content: <>{coverCard("Morning", "var(--morning)", true)}{renderMobileRoutines("manha")}</> },
+                { id: "produtos", content: <>{coverCard("Products", "var(--blackheads)", false)}{renderMobileProducts()}</> },
+              ]}
+              activeTab={activeTab}
+              onTabChange={(id) => { setActiveTab(id); setActiveRoutine(null); }}
+            />
+          )
+        ) : (
+          <>
+            {activeTab === "produtos" && (
+              <section style={{ padding: 0 }}>
+                <div style={{ maxWidth: 960, margin: "0 auto", width: "100%", padding: "2rem 1.5rem" }}>
+                <div
+                  ref={gridRef}
+                  style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 0 }}
+                  onMouseMove={handleMouseMove}
+                  onMouseLeave={handleMouseLeave}
+                >
+                  {(() => {
+                    const cellColors = computeCellColors(
+                      gridState.occupancy,
+                      Math.max(1, gridState.cols),
+                      gridState.imageCellIndex,
+                      gridState.imageProductId,
+                    );
+                    return gridState.occupancy.map((productId, i) => {
+                      const isVacancy = productId === null;
+                      const isImageCell = i === gridState.imageCellIndex;
+                      const imageProduct =
+                        isImageCell && gridState.imageProductId !== null
+                          ? productById.get(gridState.imageProductId)
+                          : null;
+                      const product = productId !== null ? productById.get(productId) : null;
+                      const isHovered = i === hoveredIndex;
+
+                      if (isVacancy && !isImageCell) {
+                        return (
+                          <div
+                            key={`cell-${i}`}
+                            style={{
+                              aspectRatio: "1",
+                              background: cellColors[i],
+                              pointerEvents: "none",
+                            }}
+                          />
+                        );
+                      }
+
+                      if (isVacancy && isImageCell && imageProduct) {
+                        return (
+                          <article
+                            key={`cell-${i}`}
+                            onClick={() => setSelectedProduct(imageProduct)}
+                            style={{
+                              overflow: "hidden",
+                              cursor: "pointer",
+                              aspectRatio: "1",
+                              position: "relative",
+                              zIndex: isHovered ? 2 : 1,
+                              background: cellColors[i],
+                            }}
+                          >
+                            <img
+                              src={import.meta.env.BASE_URL + "products/square/" + imageProduct.image}
+                              alt={imageProduct.name}
+                              style={{
+                                position: "absolute",
+                                inset: 0,
+                                width: "100%",
+                                height: "100%",
+                                objectFit: "cover",
+                                pointerEvents: "none",
+                              }}
+                            />
+                          </article>
+                        );
+                      }
+
+                      if (!product) return null;
+
+                      const color = cellColors[i];
+
+                      return (
+                        <article
+                          key={`cell-${i}`}
+                          onClick={() => setSelectedProduct(product)}
+                          style={{
+                            background: color,
+                            overflow: "hidden",
+                            cursor: "pointer",
+                            aspectRatio: "1",
+                            position: "relative",
+                            zIndex: isHovered ? 2 : 1,
+                          }}
+                        >
+                          {/* Absolute layer so long names can never stretch the square cell */}
+                          <div
+                            style={{
+                              position: "absolute",
+                              inset: 0,
+                              display: "flex",
+                              flexDirection: "column",
+                              alignItems: "flex-start",
+                              justifyContent: "center",
+                              overflow: "hidden",
+                            }}
+                          >
+                            <h3
+                              style={{
+                                fontFamily: FONT_DISPLAY,
+                                fontWeight: "normal",
+                                fontSize: "clamp(1.6rem, 6vw, 2.8rem)",
+                                color: "var(--white)",
+                                lineHeight: 0.94,
+                                letterSpacing: "-0.01em",
+                                textTransform: "lowercase",
+                                textAlign: "left",
+                                hyphens: "auto",
+                                overflowWrap: "break-word",
+                                padding: "0 1rem",
+                                position: "relative",
+                                zIndex: 1,
+                                margin: 0,
+                              }}
+                            >
+                              {renderEmphasizedName(product.name)}
+                            </h3>
+                          </div>
+                          <span
+                            style={{
+                              position: "absolute",
+                              top: 12,
+                              right: 12,
+                              background: "rgba(0,0,0,0.25)",
+                              color: "var(--white)",
+                              padding: "0.15rem 0.65rem",
+                              fontSize: "0.55rem",
+                              fontWeight: 700,
+                              letterSpacing: "0.05em",
+                              textTransform: "uppercase",
+                              zIndex: 1,
+                              opacity: isHovered ? 1 : 0,
+                              transition: "opacity 0.3s",
+                            }}
+                          >
+                            {product.category}
+                          </span>
+                        </article>
+                      );
+                    });
+                  })()}
+                </div>
+                </div>
+              </section>
+            )}
+
+            {(activeTab === "noite" || activeTab === "manha") && (
+              <div style={{ display: "flex", flexDirection: "column" }}>
+                  {ROUTINES.filter(r => r.timeOfDay === activeTab).map((routine, idx) => (
                     <div
+                      id={`routine-${routine.title}`}
+                      key={idx}
                       style={{
-                        fontSize: "0.6rem",
-                        background: `${day.color}15`,
-                        color: day.color,
-                        borderRadius: "6px",
-                        padding: "0.2rem 0.3rem",
-                        fontWeight: 600,
-                        marginBottom: "0.4rem",
-                        letterSpacing: "0.02em",
+                        background: routine.color,
+                        minHeight: `calc(100dvh - ${stickyOffset}px)`,
+                        scrollMarginTop: stickyOffset,
+                        scrollSnapAlign: "start",
+                        scrollSnapStop: "always",
+                        display: "flex",
+                        flexDirection: "column",
+                        justifyContent: "center",
                       }}
                     >
-                      {day.routine}
+                      <div style={{ maxWidth: 960, margin: "0 auto", width: "100%", padding: "2rem 1.5rem", position: "relative" }}>
+                      {hoveredStep?.routineIdx === idx && (() => {
+                        const hoverProduct = productById.get(hoveredStep.productId);
+                        if (!hoverProduct) return null;
+                        return (
+                          <img
+                            src={import.meta.env.BASE_URL + "products/cropped/" + hoverProduct.image}
+                            alt={hoverProduct.name}
+                            style={{
+                              position: "absolute",
+                              right: "1.5rem",
+                              top: "50%",
+                              transform: "translateY(-50%)",
+                              maxHeight: "min(45vh, 340px)",
+                              maxWidth: "min(28vw, 260px)",
+                              objectFit: "contain",
+                              pointerEvents: "none",
+                            }}
+                          />
+                        );
+                      })()}
+                      <h3
+                        style={{
+                          fontFamily: FONT_DISPLAY,
+                          margin: "0 0 1.25rem",
+                          fontSize: "clamp(4.2rem, 8vw, 6rem)",
+                          fontWeight: "normal",
+                          color: routine.textColor,
+                          letterSpacing: "-0.01em",
+                          textTransform: "lowercase",
+                        }}
+                      >
+                        {routine.title}
+                      </h3>
+                      <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem", maxWidth: 600 }}>
+                        {routine.steps.map(step => (
+                          <div key={step.num} style={{ display: "flex", flexDirection: "column" }}>
+                            {(() => {
+                              const found = products.find(p => p.id === step.productId);
+                              return (
+                                <>
+                                  <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+                                    <span
+                                      style={{
+                                        minWidth: 26,
+                                        height: 26,
+                                        borderRadius: "0%",
+                                        background: OVERLAY_ON_COLOR_SOFT,
+                                        color: routine.textColor,
+                                        fontSize: "0.72rem",
+                                        fontWeight: 700,
+                                        display: "flex",
+                                        alignItems: "center",
+                                        justifyContent: "center",
+                                        flexShrink: 0,
+                                      }}
+                                    >
+                                      {step.num}
+                                    </span>
+                                    <span style={{ fontFamily: FONT_DISPLAY, fontSize: "1.4rem", fontWeight: 900, color: routine.textColor, textTransform: "lowercase", paddingBottom: "0.1rem" }}>
+                                      {found ? (
+                                        <span
+                                          onClick={() => setSelectedProduct(found)}
+                                          onMouseEnter={() => setHoveredStep({ routineIdx: idx, productId: found.id })}
+                                          onMouseLeave={() => setHoveredStep(null)}
+                                          className="product-link"
+                                          style={{ color: routine.textColor, cursor: "pointer" }}
+                                        >
+                                          {step.name}
+                                        </span>
+                                      ) : step.name}
+                                    </span>
+                                  </div>
+                                  {(step.note || found?.applicationTime) && (
+                                    <span style={{ fontFamily: FONT_LIGHT, fontSize: "0.78rem", color: "rgba(235,235,245,0.7)", marginTop: "-0.25rem", paddingLeft: "calc(26px + 0.75rem)" }}>
+                                      {[step.note, found?.applicationTime].filter(Boolean).join(" · ")}
+                                    </span>
+                                  )}
+                                </>
+                              );
+                            })()}
+                          </div>
+                        ))}
+                      </div>
+                      {routine.warning && (
+                        <div
+                          style={{
+                            marginTop: "1rem",
+                            padding: "0.5rem 0.75rem",
+                            background: OVERLAY_ON_COLOR,
+                            borderRadius: "1px",
+                            fontSize: "0.75rem",
+                            color: routine.textColor,
+                            fontWeight: 500,
+                            lineHeight: 1.5,
+                          }}
+                        >
+                          <i className="fa-solid fa-triangle-exclamation fa" style={{ color: "var(--white)", marginRight: "0.6rem" }}></i>{routine.warning}
+                        </div>
+                      )}
+                      {routine.note && (
+                        <div
+                          style={{
+                            marginTop: "0.75rem",
+                            padding: "0.5rem 0.75rem",
+                            background: OVERLAY_ON_COLOR_SOFT,
+                            borderRadius: "8px",
+                            fontSize: "0.75rem",
+                            color: "rgba(235,235,245,0.85)",
+                            fontStyle: "italic",
+                            lineHeight: 1.5,
+                          }}
+                        >
+                          <i className="fa-solid fa-info" style={{ color: "var(--white)", marginRight: "0.6rem" }}></i>{routine.note}
+                        </div>
+                      )}
+                      </div>
                     </div>
-                    {day.products.map((p, i) => (
-                      <div key={i} style={{ fontSize: "0.58rem", color: "var(--text-secondary)", lineHeight: 1.5, wordBreak: "break-word" }}>
-                        {p}
+                  ))}
+              </div>
+            )}
+
+            {activeTab === "mais" && (<>
+              <section style={{ padding: "1.25rem 1.5rem" }}>
+                <p style={{ color: "var(--text-secondary)", fontSize: "0.85rem", marginBottom: "1.5rem", lineHeight: 1.5 }}>
+                  Night routine by day of the week. The morning routine is always the same.
+                </p>
+                <div style={{ overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: "0.5rem", minWidth: 560 }}>
+                    {weekSchedule.map((day, idx) => (
+                      <div
+                        key={idx}
+                        style={{
+                          background: "var(--white)",
+                          borderRadius: "12px",
+                          border: `1px solid ${day.color}30`,
+                          padding: "0.75rem 0.4rem",
+                          textAlign: "center",
+                        }}
+                      >
+                        <div style={{ fontWeight: 700, fontSize: "0.85rem", color: day.color, marginBottom: "0.35rem", fontFamily: FONT_BODY }}>
+                          {day.day}
+                        </div>
+                        <div
+                          style={{
+                            fontSize: "0.6rem",
+                            background: `${day.color}15`,
+                            color: day.color,
+                            borderRadius: "6px",
+                            padding: "0.2rem 0.3rem",
+                            fontWeight: 600,
+                            marginBottom: "0.4rem",
+                            letterSpacing: "0.02em",
+                          }}
+                        >
+                          {day.routine}
+                        </div>
+                        {day.products.map((p, i) => (
+                          <div key={i} style={{ fontSize: "0.58rem", color: "var(--text-secondary)", lineHeight: 1.5, wordBreak: "break-word" }}>
+                            {p}
+                          </div>
+                        ))}
                       </div>
                     ))}
                   </div>
-                ))}
-              </div>
-            </div>
+                </div>
 
-            <div
-              style={{
-                marginTop: "2rem",
-                background: "var(--sandy-beige)",
-                borderRadius: "16px",
-                padding: "1.5rem",
-                border: "1px solid var(--border-light)",
-              }}
-            >
-              <h3
-                style={{
-                  fontFamily: FONT_BODY,
-                  margin: "0 0 1.25rem",
-                  fontSize: "1rem",
-                  fontWeight: 700,
-                  color: "var(--text-primary)",
-                }}
-              >
-                Realistic Expectations
-              </h3>
-              <div style={{ display: "grid", gap: "0.75rem" }}>
-                {EXPECTATIONS.map((item, idx) => (
-                  <div key={idx} style={{ display: "flex", gap: "1rem", alignItems: "flex-start" }}>
-                    <span
-                      style={{
-                        background: item.color,
-                        color: "var(--white)",
-                        borderRadius: "8px",
-                        padding: "0.25rem 0.65rem",
-                        fontSize: "0.72rem",
-                        fontWeight: 700,
-                        whiteSpace: "nowrap",
-                        flexShrink: 0,
-                      }}
-                    >
-                      {item.period}
-                    </span>
-                    <span style={{ fontSize: "0.82rem", color: "var(--text-secondary)", paddingTop: "0.2rem", lineHeight: 1.5 }}>
-                      {item.result}
-                    </span>
-                  </div>
-                ))}
-              </div>
-              <div
-                style={{
-                  marginTop: "1rem",
-                  padding: "0.75rem 1rem",
-                  background: "var(--bg-secondary)",
-                  borderRadius: "10px",
-                  fontSize: "0.78rem",
-                  color: "var(--text-note)",
-                  lineHeight: 1.6,
-                  border: "1px solid var(--border-light)",
-                }}
-              >
-                <strong>Note:</strong> Depressed scars cannot be eliminated with cosmetics. For relevant
-                correction of depressions, medical procedures such as microneedling,
-                radiofrequency, fractional laser or subcision are required.
-              </div>
-            </div>
-          </section>
-
-          <section style={{ display: "grid", gap: "0.75rem", marginTop: "2rem", padding: "0 1.5rem 5rem" }}>
-            {OBJECTIVES.map((item, idx) => (
-              <div
-                key={idx}
-                style={{
-                  background: "var(--white)",
-                  borderRadius: "14px",
-                  border: "1px solid var(--border-light)",
-                  padding: "1.25rem",
-                  display: "flex",
-                  gap: "1.25rem",
-                  alignItems: "flex-start",
-                }}
-              >
-                <div style={{ minWidth: 120 }}>
-                  <div
+                <div
+                  style={{
+                    marginTop: "2rem",
+                    background: "var(--sandy-beige)",
+                    borderRadius: "16px",
+                    padding: "1.5rem",
+                    border: "1px solid var(--border-light)",
+                  }}
+                >
+                  <h3
                     style={{
                       fontFamily: FONT_BODY,
+                      margin: "0 0 1.25rem",
+                      fontSize: "1rem",
                       fontWeight: 700,
-                      fontSize: "0.9rem",
                       color: "var(--text-primary)",
-                      marginBottom: "0.3rem",
                     }}
                   >
-                    {item.obj}
+                    Realistic Expectations
+                  </h3>
+                  <div style={{ display: "grid", gap: "0.75rem" }}>
+                    {EXPECTATIONS.map((item, idx) => (
+                      <div key={idx} style={{ display: "flex", gap: "1rem", alignItems: "flex-start" }}>
+                        <span
+                          style={{
+                            background: item.color,
+                            color: "var(--white)",
+                            borderRadius: "8px",
+                            padding: "0.25rem 0.65rem",
+                            fontSize: "0.72rem",
+                            fontWeight: 700,
+                            whiteSpace: "nowrap",
+                            flexShrink: 0,
+                          }}
+                        >
+                          {item.period}
+                        </span>
+                        <span style={{ fontSize: "0.82rem", color: "var(--text-secondary)", paddingTop: "0.2rem", lineHeight: 1.5 }}>
+                          {item.result}
+                        </span>
+                      </div>
+                    ))}
                   </div>
-                  <span
+                  <div
                     style={{
-                      fontSize: "0.65rem",
-                      background: `${item.color}15`,
-                      color: item.color,
-                      borderRadius: "999px",
-                      padding: "0.15rem 0.5rem",
-                      fontWeight: 600,
-                      letterSpacing: "0.02em",
+                      marginTop: "1rem",
+                      padding: "0.75rem 1rem",
+                      background: "var(--bg-secondary)",
+                      borderRadius: "10px",
+                      fontSize: "0.78rem",
+                      color: "var(--text-note)",
+                      lineHeight: 1.6,
+                      border: "1px solid var(--border-light)",
                     }}
                   >
-                    {item.priority}
-                  </span>
+                    <strong>Note:</strong> Depressed scars cannot be eliminated with cosmetics. For relevant
+                    correction of depressions, medical procedures such as microneedling,
+                    radiofrequency, fractional laser or subcision are required.
+                  </div>
                 </div>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", paddingTop: "0.15rem" }}>
-                  {item.products.map((pName, i) => {
-                    const found = products.find(p => `${p.brand} ${p.name}` === pName || p.name === pName);
-                    return (
-                      <span
-                        key={i}
-                        onClick={() => {
-                          if (found) {
-                            setSelectedProduct(found);
-                            setActiveTab("produtos");
-                          }
-                        }}
+              </section>
+
+              <section style={{ display: "grid", gap: "0.75rem", marginTop: "2rem", padding: "0 1.5rem 5rem" }}>
+                {OBJECTIVES.map((item, idx) => (
+                  <div
+                    key={idx}
+                    style={{
+                      background: "var(--white)",
+                      borderRadius: "14px",
+                      border: "1px solid var(--border-light)",
+                      padding: "1.25rem",
+                      display: "flex",
+                      gap: "1.25rem",
+                      alignItems: "flex-start",
+                    }}
+                  >
+                    <div style={{ minWidth: 120 }}>
+                      <div
                         style={{
-                          padding: "0.3rem 0.7rem",
-                          borderRadius: "8px",
-                          background: `${item.color}10`,
-                          color: item.color,
-                          fontSize: "0.75rem",
-                          fontWeight: 600,
-                          cursor: found ? "pointer" : "default",
-                          border: `1px solid ${item.color}25`,
-                          transition: "background 0.15s",
-                        }}
-                        onMouseEnter={e => {
-                          if (found) e.currentTarget.style.background = `${item.color}20`;
-                        }}
-                        onMouseLeave={e => {
-                          e.currentTarget.style.background = `${item.color}10`;
+                          fontFamily: FONT_BODY,
+                          fontWeight: 700,
+                          fontSize: "0.9rem",
+                          color: "var(--text-primary)",
+                          marginBottom: "0.3rem",
                         }}
                       >
-                        {pName}
+                        {item.obj}
+                      </div>
+                      <span
+                        style={{
+                          fontSize: "0.65rem",
+                          background: `${item.color}15`,
+                          color: item.color,
+                          borderRadius: "999px",
+                          padding: "0.15rem 0.5rem",
+                          fontWeight: 600,
+                          letterSpacing: "0.02em",
+                        }}
+                      >
+                        {item.priority}
                       </span>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </section>
-        </>)}
+                    </div>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", paddingTop: "0.15rem" }}>
+                      {item.products.map((pName, i) => {
+                        const found = products.find(p => `${p.brand} ${p.name}` === pName || p.name === pName);
+                        return (
+                          <span
+                            key={i}
+                            onClick={() => {
+                              if (found) {
+                                setSelectedProduct(found);
+                                setActiveTab("produtos");
+                              }
+                            }}
+                            style={{
+                              padding: "0.3rem 0.7rem",
+                              borderRadius: "8px",
+                              background: `${item.color}10`,
+                              color: item.color,
+                              fontSize: "0.75rem",
+                              fontWeight: 600,
+                              cursor: found ? "pointer" : "default",
+                              border: `1px solid ${item.color}25`,
+                              transition: "background 0.15s",
+                            }}
+                            onMouseEnter={e => {
+                              if (found) e.currentTarget.style.background = `${item.color}20`;
+                            }}
+                            onMouseLeave={e => {
+                              e.currentTarget.style.background = `${item.color}10`;
+                            }}
+                          >
+                            {pName}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </section>
+            </>)}
+          </>
+        )}
       </main>
 
-      {/* Radial Menu - Always visible in top-right corner */}
+      {/* Radial Menu - Always visible in bottom-right corner */}
       <RadialMenu
         items={menuItems}
         radius={38}
