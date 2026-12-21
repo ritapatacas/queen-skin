@@ -6,7 +6,8 @@
 export const config = { runtime: "edge" };
 
 const MODEL = "gemini-3.8-flash";
-const GEMINI_TIMEOUT_MS = 12_000;
+const GEMINI_TIMEOUT_MS = 10_000;
+const SAFESPOT_TIMEOUT_MS = 12_000; // total must stay under Vercel's 25s first-byte limit
 
 type Msg = { role: "user" | "model"; parts: { text: string }[] };
 
@@ -54,6 +55,7 @@ async function callSafespot(baseUrl: string, apiKey: string, systemPrompt: strin
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
     body: JSON.stringify({ model: "assistant-default", messages, stream: false }),
+    signal: AbortSignal.timeout(SAFESPOT_TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`safespot error ${res.status}`);
   const data = await res.json();
@@ -83,7 +85,9 @@ export default async function handler(req: Request): Promise<Response> {
           headers: { "Content-Type": "text/event-stream" },
         });
       }
-    } catch {
+      console.error("gemini upstream error", upstream.status, await upstream.text().catch(() => ""));
+    } catch (err) {
+      console.error("gemini failed", err);
       // Gemini timed out or network-failed — fall through to safespot below.
     }
   }
@@ -95,7 +99,8 @@ export default async function handler(req: Request): Promise<Response> {
         status: 200,
         headers: { "Content-Type": "text/event-stream" },
       });
-    } catch {
+    } catch (err) {
+      console.error("safespot failed", err);
       // Both providers failed — report below.
     }
   }
