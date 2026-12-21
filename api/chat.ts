@@ -1,13 +1,13 @@
 // Vercel edge function: proxies chat requests to Gemini so the API key
 // (GEMINI_API_KEY env var, set in the Vercel dashboard) never reaches the browser.
-// Falls back to safespot's public infer-api (SAFESPOT_API_URL/SAFESPOT_API_KEY,
-// see juno-dotfiles/safespotapi/README.md#exposing-v1infer) when Gemini errors,
-// times out, or isn't configured.
+// Also queries safespot's public infer-api (SAFESPOT_API_URL/SAFESPOT_API_KEY,
+// see juno-dotfiles/safespotapi/README.md#exposing-v1infer) at the same time and
+// streams back whichever provider answers successfully first; the other request
+// is aborted.
 export const config = { runtime: "edge" };
 
 const MODEL = "gemini-3.8-flash";
-const GEMINI_TIMEOUT_MS = 6_000;
-const SAFESPOT_TIMEOUT_MS = 16_000; // total must stay under Vercel's 25s first-byte limit
+const TIMEOUT_MS = 22_000; // must stay under Vercel's 25s first-byte limit
 
 type Msg = { role: "user" | "model"; parts: { text: string }[] };
 
@@ -24,25 +24,27 @@ function textStream(text: string): ReadableStream {
   });
 }
 
-async function callGemini(apiKey: string, systemPrompt: string, contents: Msg[]): Promise<Response> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
-  try {
-    return await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:streamGenerateContent?alt=sse&key=${apiKey}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ systemInstruction: { parts: [{ text: systemPrompt }] }, contents }),
-        signal: controller.signal,
-      },
-    );
-  } finally {
-    clearTimeout(timeout);
-  }
+async function callGemini(apiKey: string, systemPrompt: string, contents: Msg[], signal: AbortSignal): Promise<Response> {
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:streamGenerateContent?alt=sse&key=${apiKey}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: systemPrompt }] }, contents }),
+      signal,
+    },
+  );
+  if (!res.ok || !res.body) throw new Error(`gemini error ${res.status} ${await res.text().catch(() => "")}`);
+  return new Response(res.body, { status: 200, headers: { "Content-Type": "text/event-stream" } });
 }
 
-async function callSafespot(baseUrl: string, apiKey: string, systemPrompt: string, contents: Msg[]): Promise<string> {
+async function callSafespot(
+  baseUrl: string,
+  apiKey: string,
+  systemPrompt: string,
+  contents: Msg[],
+  signal: AbortSignal,
+): Promise<Response> {
   const messages = [
     { role: "system", content: systemPrompt },
     ...contents.map((m) => ({
@@ -55,13 +57,13 @@ async function callSafespot(baseUrl: string, apiKey: string, systemPrompt: strin
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
     body: JSON.stringify({ model: "assistant-default", messages, stream: false }),
-    signal: AbortSignal.timeout(SAFESPOT_TIMEOUT_MS),
+    signal,
   });
   if (!res.ok) throw new Error(`safespot error ${res.status}`);
   const data = await res.json();
   const text = data.choices?.[0]?.message?.content;
   if (typeof text !== "string" || !text) throw new Error("safespot returned no content");
-  return text;
+  return new Response(textStream(text), { status: 200, headers: { "Content-Type": "text/event-stream" } });
 }
 
 export default async function handler(req: Request): Promise<Response> {
@@ -76,34 +78,39 @@ export default async function handler(req: Request): Promise<Response> {
   const safespotUrl = process.env.SAFESPOT_API_URL;
   const safespotKey = process.env.SAFESPOT_API_KEY;
 
+  // One controller per provider so the loser can be cancelled once the winner answers.
+  const controllers = { gemini: new AbortController(), safespot: new AbortController() };
+  const timer = setTimeout(() => Object.values(controllers).forEach((c) => c.abort()), TIMEOUT_MS);
+
+  const attempts: Promise<{ provider: keyof typeof controllers; res: Response }>[] = [];
   if (geminiKey) {
-    try {
-      const upstream = await callGemini(geminiKey, systemPrompt, contents);
-      if (upstream.ok) {
-        return new Response(upstream.body, {
-          status: upstream.status,
-          headers: { "Content-Type": "text/event-stream" },
-        });
-      }
-      console.error("gemini upstream error", upstream.status, await upstream.text().catch(() => ""));
-    } catch (err) {
-      console.error("gemini failed", err);
-      // Gemini timed out or network-failed — fall through to safespot below.
-    }
+    attempts.push(
+      callGemini(geminiKey, systemPrompt, contents, controllers.gemini.signal)
+        .then((res) => ({ provider: "gemini" as const, res }))
+        .catch((err) => {
+          console.error("gemini failed", err);
+          throw err;
+        }),
+    );
   }
-
   if (safespotUrl && safespotKey) {
-    try {
-      const text = await callSafespot(safespotUrl, safespotKey, systemPrompt, contents);
-      return new Response(textStream(text), {
-        status: 200,
-        headers: { "Content-Type": "text/event-stream" },
-      });
-    } catch (err) {
-      console.error("safespot failed", err);
-      // Both providers failed — report below.
-    }
+    attempts.push(
+      callSafespot(safespotUrl, safespotKey, systemPrompt, contents, controllers.safespot.signal)
+        .then((res) => ({ provider: "safespot" as const, res }))
+        .catch((err) => {
+          console.error("safespot failed", err);
+          throw err;
+        }),
+    );
   }
 
-  return new Response("Chat is temporarily unavailable", { status: 503 });
+  try {
+    const { provider, res } = await Promise.any(attempts);
+    clearTimeout(timer);
+    for (const [name, c] of Object.entries(controllers)) if (name !== provider) c.abort();
+    return res;
+  } catch {
+    clearTimeout(timer);
+    return new Response("Chat is temporarily unavailable", { status: 503 });
+  }
 }
