@@ -86,16 +86,18 @@ export function buildSystemPrompt(data: {
   weekSchedule: ScheduleLike[];
   objectives: ObjectiveLike[];
 }, opts: { compact?: boolean } = {}): string {
+  // Compact mode (slow local model): one line per product. Zones/frequency/avoid are
+  // dropped because compatibility is computed in code (src/chat/compatibility.ts) and
+  // appended to the prompt for any message that names a product.
   const products = data.products
-    .map(
-      (p) =>
-        `### ${p.name.replace(/\*/g, "")} (${p.brand}) — ${p.category} [${p.priority}]\n` +
-        `Function: ${p.function}\nZones: ${p.faceZones.join(", ")}\nFrequency: ${p.frequency}\n` +
-        // compact mode (slow local model): drop the long how-to fields to cut the prompt ~40%
-        (opts.compact ? "" : `Application: ${p.application}\nTips: ${p.tips}\n`) +
-        `Avoid: ${p.avoids}`,
+    .map((p) =>
+      opts.compact
+        ? `- ${p.name.replace(/\*/g, "")} (${p.category}): ${p.function}`
+        : `### ${p.name.replace(/\*/g, "")} (${p.brand}) — ${p.category} [${p.priority}]\n` +
+          `Function: ${p.function}\nZones: ${p.faceZones.join(", ")}\nFrequency: ${p.frequency}\n` +
+          `Application: ${p.application}\nTips: ${p.tips}\nAvoid: ${p.avoids}`,
     )
-    .join("\n\n");
+    .join(opts.compact ? "\n" : "\n\n");
 
   const routines = data.routines
     .map(
