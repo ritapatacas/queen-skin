@@ -18,6 +18,8 @@ export type ActiveId =
 export type IngredientStatus =
   /** Taken from the app's own notes/product name only — confirm against the box. */
   | "from-app-notes"
+  /** Actives found in partial web listings (retailers/INCI sites); versions differ by market — confirm against the box. */
+  | "web-partial"
   /** `inci` was copied from the packaging or the brand site. */
   | "verified";
 
@@ -34,10 +36,10 @@ export type ProductIngredients = {
 export const PRODUCT_INGREDIENTS: Record<number, ProductIngredients> = {
   15: { actives: [], inci: null, status: "from-app-notes", note: "Gentle cleanser; no actives noted." },
   16: { actives: ["salicylic-acid"], inci: null, status: "from-app-notes", note: "Charcoal + salicylic acid (stated in the app)." },
-  4: { actives: ["exfoliating-acid"], inci: null, status: "from-app-notes", note: "Described as light chemical exfoliation; exact acid(s) unconfirmed." },
-  5: { actives: ["exfoliating-acid"], inci: null, status: "from-app-notes", note: "Peeling; exact acid(s) unconfirmed." },
-  2: { actives: ["niacinamide"], inci: null, status: "from-app-notes", note: "'B3' in the product name; other actives unconfirmed." },
-  3: { actives: ["exfoliating-acid"], inci: null, status: "from-app-notes", note: "App treats it as exfoliating (conflicts with Peeling/Lotion); exact acid(s) unconfirmed." },
+  4: { actives: ["exfoliating-acid", "salicylic-acid"], inci: null, status: "web-partial", note: "Web sources disagree: LHA (capryloyl salicylic acid) / salicylic acid; a US listing also has glycolic acid. Versions differ by market." },
+  5: { actives: ["exfoliating-acid", "salicylic-acid"], inci: null, status: "web-partial", note: "Partial listings: lactic acid, glycolic acid, salicylic acid (+ fragrance)." },
+  2: { actives: ["niacinamide", "exfoliating-acid"], inci: null, status: "web-partial", note: "Listings: ~4% niacinamide, glycolic acid (AHA), tranexamic acid; one source also mentions vitamin C. Several versions exist." },
+  3: { actives: ["exfoliating-acid", "salicylic-acid", "niacinamide"], inci: null, status: "web-partial", note: "Brand: tri-acid complex (salicylic, glycolic, LHA); one retailer also lists niacinamide. Formula was reformulated." },
   9: { actives: [], inci: null, status: "from-app-notes", note: "Spot treatment; actives not noted in the app." },
   19: { actives: [], inci: null, status: "from-app-notes", note: "Hydrocolloid patch." },
   8: { actives: ["panthenol"], inci: null, status: "from-app-notes", note: "'B5' in the product name." },
@@ -45,9 +47,9 @@ export const PRODUCT_INGREDIENTS: Record<number, ProductIngredients> = {
   10: { actives: [], inci: null, status: "from-app-notes" },
   11: { actives: [], inci: null, status: "from-app-notes" },
   7: { actives: [], inci: null, status: "from-app-notes", note: "No incompatibilities noted." },
-  14: { actives: ["vitamin-c", "hyaluronic-acid"], inci: null, status: "from-app-notes", note: "Vitamin C + hyaluronic acid (stated in the app); form of vitamin C unconfirmed." },
+  14: { actives: ["vitamin-c", "hyaluronic-acid"], inci: null, status: "from-app-notes", note: "Vitamin C is stated in the app; web sources confirmed it only for the Vinergetic C+ SERUM (tetrahexyldecyl ascorbate), not this moisturizer — confirm on the box." },
   17: { actives: [], inci: null, status: "from-app-notes", note: "App states: no actives." },
-  18: { actives: ["salicylic-acid", "niacinamide"], inci: null, status: "from-app-notes", note: "Stated in the app." },
+  18: { actives: ["salicylic-acid", "niacinamide", "exfoliating-acid"], inci: null, status: "web-partial", note: "App states salicylic acid + niacinamide; an older listing also mentions exfoliants. Versions differ." },
   12: { actives: [], inci: null, status: "from-app-notes" },
   13: { actives: ["uv-filters"], inci: null, status: "from-app-notes", note: "SPF50 — always last step of the morning." },
 };
