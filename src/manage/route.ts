@@ -23,8 +23,8 @@ export function openManage() {
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 
-export function closeManage() {
-  window.history.pushState(null, "", `?p=${TAB_NAMES.produtos}`);
+export function closeManage(tab = "produtos") {
+  window.history.pushState(null, "", `?p=${TAB_NAMES[tab]}`);
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 

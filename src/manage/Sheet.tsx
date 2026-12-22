@@ -6,13 +6,15 @@ export function Sheet({ color, label, onClose, children }: { color: string; labe
   useEffect(() => {
     const dialog = ref.current!;
     if (!dialog.open) dialog.showModal();
+    // Sheets can stack, so put back whatever was there.
+    const { overflow } = document.documentElement.style;
     document.documentElement.style.overflow = "hidden";
     return () => {
-      document.documentElement.style.overflow = "";
+      document.documentElement.style.overflow = overflow;
     };
   }, []);
   return (
-    <dialog ref={ref} className="mg-sheet" style={{ background: color }} aria-label={label} onCancel={(e) => { e.preventDefault(); onClose(); }}>
+    <dialog ref={ref} className="mg-sheet" style={{ background: `linear-gradient(rgba(0,0,0,0.28), rgba(0,0,0,0.28)), ${color}` }} aria-label={label} onCancel={(e) => { e.preventDefault(); onClose(); }}>
       <button type="button" className="mg-close" onClick={onClose} aria-label="Close">
         <i className="fa-solid fa-xmark" aria-hidden />
       </button>

@@ -4,10 +4,11 @@ import { RadialMenu, useRadialMenuItems } from "./components/RadialMenu";
 import { SwipeableSections } from "./components/SwipeableSections";
 import { SkinChat } from "./chat/SkinChat";
 import { buildSystemPrompt } from "./chat/buildSystemPrompt";
-import { ALL_PRODUCTS, CATEGORY_ORDER, plainName, productImage } from "./data/products";
+import { ALL_PRODUCTS, plainName, productImage } from "./data/products";
 import { ROUTINES, weekSchedule } from "./data/routines";
 import { ManageLink } from "./manage/ManageLink";
 import { setTabInUrl, tabFromUrl } from "./manage/route";
+import { cardColors, getProductColor, products, useIsMobile } from "./shared";
 
 const FONT_DISPLAY = "'Brandon Grotesque Bold', sans-serif";
 const FONT_LIGHT = "'Brandon Grotesque KIDS Light', sans-serif";
@@ -19,20 +20,6 @@ const TEXT_ON_COLOR_MUTED = "rgba(255,255,255,0.75)";
 const OVERLAY_ON_COLOR_STRONG = "rgba(255,255,255,0.2)";
 const OVERLAY_ON_COLOR = "rgba(255,255,255,0.15)";
 const OVERLAY_ON_COLOR_SOFT = "rgba(255,255,255,0.1)";
-
-const products = ALL_PRODUCTS.filter((p) => !p.finished).sort((a, b) => {
-  const idxA = CATEGORY_ORDER.indexOf(a.category);
-  const idxB = CATEGORY_ORDER.indexOf(b.category);
-  return (idxA === -1 ? 999 : idxA) - (idxB === -1 ? 999 : idxB);
-});
-
-const cardColors = ["var(--morning)", "var(--recovery)", "var(--peeling-lavender)", "var(--treatment)", "var(--blackheads)", "var(--pre-makeup)", "var(--irritated)", "var(--acne)", "var(--accent)", "var(--peeling)", "var(--acne-breakout)"];
-
-function getProductColor(product: { id: number }) {
-  if (product.id === 10) return "var(--shadow-grey)";
-  const index = products.findIndex(p => p.id === product.id);
-  return cardColors[index % cardColors.length];
-}
 
 /**
  * Per-render cell colors: each cell prefers its product's base color but is
@@ -168,18 +155,6 @@ function Badge({ label, color, bg }: { label: string; color: string; bg: string 
       {label}
     </span>
   );
-}
-
-function useIsMobile() {
-  const [isMobile, setIsMobile] = useState(() => window.matchMedia("(max-width: 767px)").matches);
-  useEffect(() => {
-    const mql = window.matchMedia("(max-width: 767px)");
-    setIsMobile(mql.matches);
-    const handler = (e: MediaQueryListEvent) => setIsMobile(e.matches);
-    mql.addEventListener("change", handler);
-    return () => mql.removeEventListener("change", handler);
-  }, []);
-  return isMobile;
 }
 
 export default function App() {

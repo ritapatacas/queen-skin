@@ -41,6 +41,10 @@ export const CATEGORY_ORDER = [
   "Mattifying Mist",
 ];
 
+const categoryRank = (p: { category: string }) => CATEGORY_ORDER.indexOf(p.category) + 1 || 999;
+/** Sorts products by CATEGORY_ORDER; unknown categories go last. */
+export const byCategory = (a: Product, b: Product) => categoryRank(a) - categoryRank(b);
+
 /** Product name without the *emphasis* markers. */
 export const plainName = (p: { name: string }) => p.name.replace(/\*/g, "");
 

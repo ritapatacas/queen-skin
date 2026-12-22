@@ -1,73 +1,54 @@
-// Manage page (/?p=management): stock first, details second.
-// Edits stay on the page until Save, which POSTs the list to api/products.ts; that
+// Manage page (/?p=management): what is on the shelf, and what ran out.
+// Edits stay on the page until save, which POSTs the list to api/products.ts; that
 // commits src/data/products.json to GitHub and Vercel redeploys (~1 min).
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { ALL_PRODUCTS, CATEGORY_ORDER, plainName, productImage, type Product } from "../data/products";
-import { fetchSaved, password, saveProducts, type Failure } from "./api";
-import { changedProducts, rebase, stockOf, withStock, type Stock } from "./edits";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { RadialMenu, useRadialMenuItems } from "../components/RadialMenu";
+import { ALL_PRODUCTS, byCategory, plainName, productImage, type Product } from "../data/products";
+import { getProductColor, useIsMobile } from "../shared";
+import { failureText, fetchSaved, password, saveProducts, type Failure } from "./api";
+import { applyEdit, changedProducts, describe, rebaseEdits, startEdits, undoEdit, withStock, type Action } from "./edits";
 import { FinishSheet } from "./FinishSheet";
+import { Plus } from "./icons";
+import { PasswordGate } from "./PasswordGate";
 import { ProductForm, type Details } from "./ProductForm";
+import { ProductRow } from "./ProductRow";
 import { closeManage } from "./route";
 import "./manage.css";
 
-const COLORS = ["var(--morning)", "var(--recovery)", "var(--peeling-lavender)", "var(--treatment)", "var(--blackheads)", "var(--pre-makeup)", "var(--irritated)", "var(--accent)", "var(--acne-breakout)"];
-const colorOf = (id: number) => COLORS[id % COLORS.length];
-
-const STOCK: { value: Stock; label: string }[] = [
-  { value: "in", label: "In stock" },
-  { value: "low", label: "Running low" },
-  { value: "finished", label: "Finished" },
-];
-
+/** Sheets can stack: edit → replacement → new product. */
 type Panel =
   /** `pick`: replacement selected to begin with. */
-  | { kind: "finish"; id: number; pick?: number }
+  | { kind: "replace"; id: number; pick?: number }
   | { kind: "edit"; id: number }
-  /** `replacing`: the finished product this new one was bought to replace. */
+  /** `replacing`: the product this new one was bought to replace. */
   | { kind: "add"; replacing?: number };
 
-function failureText(f: Failure): string {
-  if (f === "unauthorized") return "Wrong password. Try again.";
-  if (f === "conflict") return "The list changed while saving. Press Save again.";
-  if (f === "offline") return "Couldn’t reach the server. Your changes are still here.";
-  return `Couldn’t save: ${f.message}. Your changes are still here.`;
-}
+type Filter = "all" | "in" | "out";
 
-function emphasized(name: string) {
-  return name.split(/\*(.+?)\*/g).map((part, i) => (i % 2 ? <em key={i}>{part}</em> : part));
+/** Based on the list the app loaded with, so marking a product never recolours the others. */
+function colorOf(id: number) {
+  const loaded = ALL_PRODUCTS.find((p) => p.id === id);
+  if (!loaded) return "var(--peeling-lavender)";
+  return loaded.finished ? "var(--acne-breakout)" : getProductColor(loaded);
 }
 
 export function ManagePage() {
-  const [data, setData] = useState({ base: ALL_PRODUCTS, list: ALL_PRODUCTS });
-  const [filter, setFilter] = useState<Stock | "all">("all");
-  const [panel, setPanel] = useState<Panel | null>(null);
-  const [askPassword, setAskPassword] = useState(false);
-  const [pw, setPw] = useState(password.get);
+  const isMobile = useIsMobile();
+  const [edits, setEdits] = useState(() => startEdits(ALL_PRODUCTS));
+  // `pnpm dev` has no API to check a password against.
+  const [unlocked, setUnlocked] = useState(import.meta.env.DEV);
+  const [gateNotice, setGateNotice] = useState("");
+  const [filter, setFilter] = useState<Filter>("all");
+  const [panels, setPanels] = useState<Panel[]>([]);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
+  const [notice, setNotice] = useState<{ title: string; sub: string } | null>(null);
+  const [scrollTo, setScrollTo] = useState<number | null>(null);
   const files = useRef(new Map<string, File>());
   const [previews, setPreviews] = useState<Record<string, string>>({});
 
-  const { base, list } = data;
-  const changes = changedProducts(base, list);
-  const dirty = changes.length > 0;
-  const setList = (update: (l: Product[]) => Product[]) => {
-    setMessage("");
-    setData((d) => ({ ...d, list: update(d.list) }));
-  };
-
-  // The deployed bundle can be older than the last save, so start from the saved list.
-  useEffect(() => {
-    const stored = password.get();
-    if (!stored) return;
-    let active = true;
-    fetchSaved(stored).then((res) => {
-      if (!active || !("products" in res) || !res.products) return;
-      const latest = res.products;
-      setData((d) => ({ base: latest, list: rebase(d.base, d.list, latest) }));
-    });
-    return () => { active = false; };
-  }, []);
+  const { base, list, past } = edits;
+  const changes = changedProducts(base, list).length;
+  const dirty = changes > 0;
 
   useEffect(() => {
     const title = document.title;
@@ -82,185 +63,211 @@ export function ManagePage() {
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
-  const sorted = useMemo(() => {
-    const rank = (p: Product) => (CATEGORY_ORDER.indexOf(p.category) + 1 || 99);
-    return [...list].sort((a, b) => rank(a) - rank(b));
-  }, [list]);
-  const visible = sorted.filter((p) => filter === "all" || stockOf(p) === filter);
-  const count = (s: Stock) => list.filter((p) => stockOf(p) === s).length;
+  useEffect(() => {
+    if (scrollTo === null) return;
+    document.getElementById(`product-${scrollTo}`)?.scrollIntoView({ block: "center" });
+    setScrollTo(null);
+  }, [scrollTo]);
+
+  // The menu button sits above the save bar, whatever its height.
+  const bar = useRef<HTMLDivElement>(null);
+  const [barHeight, setBarHeight] = useState(0);
+  const showBar = unlocked && (dirty || !!notice);
+  useEffect(() => {
+    if (!showBar || !bar.current) return setBarHeight(0);
+    const el = bar.current;
+    const observer = new ResizeObserver(() => setBarHeight(el.offsetHeight));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [showBar]);
+
+  const sorted = useMemo(() => [...list].sort(byCategory), [list]);
+  const visible = sorted.filter((p) => filter === "all" || p.finished === (filter === "out"));
+  const outCount = list.filter((p) => p.finished).length;
   const byId = (id: number) => list.find((p) => p.id === id);
   const imageOf = (p: Product) => previews[p.image] ?? productImage("cropped", p);
-  const replace = (next: Product) => setList((l) => l.map((p) => (p.id === next.id ? next : p)));
 
-  function chooseStock(p: Product, stock: Stock) {
-    if (stock === "finished") setPanel({ kind: "finish", id: p.id });
-    else replace(withStock(p, stock));
+  function edit(update: (l: Product[]) => Product[], action: Action) {
+    setNotice(null);
+    setEdits((e) => applyEdit(e, update(e.list), action));
   }
+  const replace = (next: Product, kind: Action["kind"]) =>
+    edit((l) => l.map((p) => (p.id === next.id ? next : p)), { kind, id: next.id });
 
-  function submitDetails(details: Details, file: File | null) {
+  const open = (panel: Panel) => setPanels((s) => [...s, panel]);
+  const close = () => setPanels((s) => s.slice(0, -1));
+
+  function submitDetails(panel: Panel, details: Details, runningLow: boolean, file: File | null) {
     if (file) {
       files.current.set(details.image, file);
       setPreviews((v) => ({ ...v, [details.image]: URL.createObjectURL(file) }));
     }
-    if (panel?.kind === "edit") {
-      const id = panel.id;
-      setList((l) => l.map((p) => (p.id === id ? { ...p, ...details } : p)));
-    } else {
-      const id = Math.max(0, ...list.map((p) => p.id)) + 1;
-      const replacing = panel?.kind === "add" ? panel.replacing : undefined;
-      setList((l) => [...l, { ...details, id, finished: false }]);
-      // Back to the replacement step, now with the new product picked.
-      if (replacing !== undefined) return setPanel({ kind: "finish", id: replacing, pick: id });
+    close();
+    if (panel.kind === "edit") {
+      const p = { ...byId(panel.id)!, ...details };
+      return replace(p.finished ? p : withStock(p, runningLow ? "low" : "in"), "edit");
     }
-    setPanel(null);
+    const id = Math.max(0, ...list.map((p) => p.id)) + 1;
+    edit((l) => [...l, { ...details, id, finished: false }], { kind: "add", id });
+    if (panel.kind === "add" && panel.replacing !== undefined) {
+      // Back to the replacement step, now with the new product picked.
+      setPanels((s) => s.map((x) => (x.kind === "replace" ? { ...x, pick: id } : x)));
+    } else {
+      setFilter("all");
+      setScrollTo(id);
+    }
   }
 
-  async function save(e?: FormEvent) {
-    e?.preventDefault();
-    if (!pw) return setAskPassword(true);
+  async function save() {
     setBusy(true);
-    setMessage("");
+    setNotice(null);
     const fail = (f: Failure) => {
+      setBusy(false);
       if (f === "unauthorized") {
         password.clear();
-        setPw("");
-        setAskPassword(true);
+        setGateNotice("The password no longer works. Your changes are still here.");
+        setUnlocked(false);
+      } else {
+        setNotice({ title: "not saved", sub: failureText(f) });
       }
-      setMessage(failureText(f));
-      setBusy(false);
     };
 
+    const pw = password.get();
     const saved = await fetchSaved(pw);
     if ("failure" in saved) return fail(saved.failure);
-    password.set(pw);
-    setAskPassword(false);
-    const latest = saved.products ?? base;
-    const next = rebase(base, list, latest);
-    const failure = await saveProducts(pw, next, latest, files.current);
+    const next = rebaseEdits(edits, saved.products ?? base);
+    const failure = await saveProducts(pw, next.list, next.base, files.current);
     if (failure) return fail(failure);
 
     files.current.clear();
-    setData({ base: next, list: next });
-    setMessage("Saved. Your routines update in about a minute.");
+    setEdits(startEdits(next.list));
+    setNotice({ title: "saved", sub: "live in the app in about a minute" });
     setBusy(false);
   }
 
-  function leave() {
+  function leave(tab?: string) {
     if (dirty && !window.confirm("Leave without saving your changes?")) return;
-    closeManage();
+    closeManage(tab);
+  }
+  const menuItems = useRadialMenuItems({
+    onNight: () => leave("noite"),
+    onMorning: () => leave("manha"),
+    onProducts: () => leave("produtos"),
+    onMore: () => leave("mais"),
+  });
+
+  function replacementText(p: Product) {
+    if (p.replacedBy === null) return "not replaced";
+    const by = p.replacedBy !== undefined && byId(p.replacedBy);
+    return by ? `replaced by ${plainName(by)}` : "replaced by the best match in each routine";
   }
 
-  const panelProduct = panel && "id" in panel ? byId(panel.id) : undefined;
+  const last = past.length ? past[past.length - 1].action : undefined;
+  const text = notice ?? (last ? describe(last, list) : { title: `${changes} ${changes === 1 ? "change" : "changes"}`, sub: "not saved yet" });
+  const canChange = !notice && last?.kind === "out" && text.sub !== "no routine depends on it";
 
   return (
-    <div className="mg-page">
+    <div className="mg-page" style={{ paddingBottom: barHeight }}>
       <header className="mg-header">
         <div className="mg-wrap">
-          <button type="button" className="mg-back" onClick={leave}>
+          <button type="button" className="mg-back" onClick={() => leave()}>
             <i className="fa-solid fa-arrow-left" aria-hidden /> Queen Skin
           </button>
-          <h1>my products</h1>
-          <p>Tell the app what is running low or finished. Finished products are replaced in every routine.</p>
+          <h1>manage</h1>
+          <p>what’s on the shelf, and what ran out{isMobile && unlocked && <span>swipe left to edit</span>}</p>
         </div>
       </header>
 
-      <div className="mg-bar">
-        <div className="mg-wrap">
+      {!unlocked ? (
+        <main className="mg-wrap mg-main">
+          <PasswordGate
+            notice={gateNotice}
+            onUnlock={(saved) => {
+              if (saved) setEdits((e) => rebaseEdits(e, saved));
+              setGateNotice("");
+              setUnlocked(true);
+            }}
+          />
+        </main>
+      ) : (
+        <main className="mg-wrap mg-main" inert={busy}>
           <div className="mg-filters" role="group" aria-label="Filter products">
-            {[{ value: "all" as const, label: "All" }, ...STOCK.slice(1)].map((f) => (
-              <button key={f.value} type="button" aria-pressed={filter === f.value} onClick={() => setFilter(f.value)}>
-                {f.label} <span>{f.value === "all" ? list.length : count(f.value)}</span>
-              </button>
+            {([["all", "All", list.length], ["in", "On the shelf", list.length - outCount], ["out", "Out", outCount]] as const).map(([id, label, n]) => (
+              <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>{label} {n}</button>
             ))}
           </div>
-          <button type="button" className="mg-add" onClick={() => setPanel({ kind: "add" })}>
-            <i className="fa-solid fa-plus" aria-hidden /> Add<span className="mg-wide-only"> product</span>
-          </button>
-        </div>
-      </div>
-
-      <main className="mg-wrap mg-main">
-        {visible.length === 0 ? (
-          <p className="mg-empty">{filter === "low" ? "Nothing is running low." : "Nothing is finished."}</p>
-        ) : (
-          <ul className="mg-grid">
-            {visible.map((p) => {
-              const stock = stockOf(p);
-              const by = p.replacedBy != null ? byId(p.replacedBy) : undefined;
-              return (
-                <li key={p.id} className={`mg-card ${stock}`} style={{ background: stock === "finished" ? "var(--shadow-grey)" : colorOf(p.id) }}>
-                  <div className="mg-card-top">
-                    <span className="mg-eyebrow">{p.brand}</span>
-                    <button type="button" className="mg-edit" onClick={() => setPanel({ kind: "edit", id: p.id })} aria-label={`Edit details of ${plainName(p)}`}>
-                      <i className="fa-solid fa-pen" aria-hidden /> Edit
-                    </button>
-                  </div>
-                  <div className="mg-card-mid">
-                    <h2>{emphasized(p.name)}</h2>
-                    {p.image && <img src={imageOf(p)} alt="" loading="lazy" />}
-                  </div>
-                  {stock === "finished" && (
-                    <button type="button" className="mg-replaced" onClick={() => setPanel({ kind: "finish", id: p.id })}>
-                      <span>{by ? `Replaced by ${plainName(by)}` : p.replacedBy === null ? "Not replaced" : "Replaced by the best match"}</span>
-                      <u>Change</u>
-                    </button>
-                  )}
-                  <div className="mg-stock" role="group" aria-label={`Stock of ${plainName(p)}`}>
-                    {STOCK.map((s) => (
-                      <button key={s.value} type="button" aria-pressed={stock === s.value} onClick={() => stock !== s.value && chooseStock(p, s.value)}>
-                        {s.label}
-                      </button>
-                    ))}
-                  </div>
-                </li>
-              );
-            })}
+          <button type="button" className="mg-add" onClick={() => open({ kind: "add" })}>add product <Plus /></button>
+          <ul className="mg-list">
+            {visible.map((p) => (
+              <ProductRow
+                key={p.id}
+                product={p}
+                color={colorOf(p.id)}
+                image={p.image ? imageOf(p) : undefined}
+                isMobile={isMobile}
+                onToggle={() => replace(withStock(p, p.finished ? "in" : "finished"), p.finished ? "back" : "out")}
+                onEdit={() => open({ kind: "edit", id: p.id })}
+              />
+            ))}
           </ul>
-        )}
-      </main>
+          {visible.length === 0 && <p className="mg-empty">{filter === "out" ? "Nothing is out. The shelf is full." : "Nothing on the shelf."}</p>}
+        </main>
+      )}
 
-      {(dirty || message) && (
-        <form className="mg-save" onSubmit={save}>
+      {showBar && (
+        <div className="mg-save" ref={bar}>
           <div className="mg-wrap">
-            <p role="status">{message || `${changes.length} unsaved ${changes.length === 1 ? "change" : "changes"}`}</p>
+            <div className="mg-save-text">
+              <div role="status">
+                <strong>{text.title}</strong>
+                <span>{text.sub}</span>
+              </div>
+              {canChange && <button type="button" className="mg-text-btn" disabled={busy} onClick={() => open({ kind: "replace", id: last.id })}>change</button>}
+            </div>
             {dirty && (
-              <div className="mg-row">
-                {askPassword && (
-                  <input type="password" aria-label="Password" placeholder="Password" autoComplete="current-password" autoFocus value={pw} onChange={(e) => setPw(e.target.value)} />
-                )}
-                <button type="button" className="mg-btn ghost" disabled={busy} onClick={() => { setList(() => base); setAskPassword(false); }}>Discard</button>
-                <button className="mg-btn solid" disabled={busy || (askPassword && !pw)}>{busy ? "Saving…" : "Save"}</button>
+              <div className="mg-save-actions">
+                <button type="button" className="mg-text-btn" disabled={busy} onClick={() => { setNotice(null); setEdits(undoEdit); }}>undo</button>
+                <button type="button" className="mg-save-btn" disabled={busy} onClick={save}>{busy ? "saving…" : changes > 1 ? `save ${changes}` : "save"}</button>
               </div>
             )}
-            {!dirty && <button type="button" className="mg-btn ghost" onClick={() => setMessage("")}>Dismiss</button>}
           </div>
-        </form>
+        </div>
       )}
 
-      {panel?.kind === "finish" && panelProduct && (
-        <FinishSheet
-          key={`finish-${panel.id}`}
-          product={panelProduct}
-          initialChoice={panel.pick ?? panelProduct.replacedBy}
-          products={list}
-          color={colorOf(panel.id)}
-          imageOf={imageOf}
-          onConfirm={(choice) => { replace(withStock(panelProduct, "finished", choice)); setPanel(null); }}
-          onAddNew={() => setPanel({ kind: "add", replacing: panel.id })}
-          onClose={() => setPanel(null)}
-        />
-      )}
-      {(panel?.kind === "add" || (panel?.kind === "edit" && panelProduct)) && (
-        <ProductForm
-          key={panel.kind === "edit" ? `edit-${panel.id}` : "add"}
-          product={panelProduct ?? null}
-          category={panel.kind === "add" && panel.replacing !== undefined ? byId(panel.replacing)?.category : undefined}
-          color={panelProduct ? colorOf(panelProduct.id) : "var(--primary)"}
-          currentImage={panelProduct?.image ? imageOf(panelProduct) : undefined}
-          onSubmit={submitDetails}
-          onClose={() => setPanel(panel.kind === "add" && panel.replacing !== undefined ? { kind: "finish", id: panel.replacing } : null)}
-        />
-      )}
+      <RadialMenu items={menuItems} liftBy={barHeight} />
+
+      {panels.map((panel, depth) => {
+        const p = "id" in panel ? byId(panel.id) : undefined;
+        if (panel.kind === "replace") {
+          return p && (
+            <FinishSheet
+              key={`${depth}-${panel.id}-${panel.pick}`}
+              product={p}
+              initialChoice={panel.pick ?? p.replacedBy}
+              products={list}
+              color={colorOf(p.id)}
+              imageOf={imageOf}
+              onConfirm={(choice) => { replace(withStock(p, "finished", choice), "out"); close(); }}
+              onAddNew={() => open({ kind: "add", replacing: p.id })}
+              onClose={close}
+            />
+          );
+        }
+        const replacing = panel.kind === "add" && panel.replacing !== undefined ? byId(panel.replacing) : undefined;
+        return (
+          <ProductForm
+            key={depth}
+            product={p ?? null}
+            category={replacing?.category}
+            color={p ? colorOf(p.id) : "var(--peeling-lavender)"}
+            currentImage={p?.image ? imageOf(p) : undefined}
+            replacement={p?.finished ? replacementText(p) : undefined}
+            onChangeReplacement={p && (() => open({ kind: "replace", id: p.id }))}
+            onSubmit={(details, low, file) => submitDetails(panel, details, low, file)}
+            onClose={close}
+          />
+        );
+      })}
     </div>
   );
 }

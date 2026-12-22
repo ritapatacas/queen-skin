@@ -53,7 +53,7 @@ export function FinishSheet({ product, initialChoice, products, color, imageOf, 
 
   return (
     <Sheet color={color} label={`Replace ${plainName(product)}`} onClose={onClose}>
-      <p className="mg-eyebrow">Finished</p>
+      <p className="mg-kicker">out</p>
       <h2 className="mg-sheet-title">replace {plainName(product)}</h2>
 
       {changes.length === 0 ? (
@@ -61,21 +61,21 @@ export function FinishSheet({ product, initialChoice, products, color, imageOf, 
       ) : (
         <>
           <fieldset className="mg-options">
-            <legend className="mg-eyebrow">What takes its place?</legend>
+            <legend className="mg-label">what takes its place?</legend>
             {option(undefined, "Best match for each routine", similar.length ? "Picks a similar product that is safe in each one" : "Nothing you own does the same job yet")}
             {shown.map((p) => option(p.id, plainName(p), `${p.brand} · ${p.category}`, imageOf(p)))}
             {option(null, "Nothing", "Leave this step out")}
           </fieldset>
           <div className="mg-row">
             {!showAll && others.length > sameCategory.length && (
-              <button type="button" className="mg-btn ghost" onClick={() => setShowAll(true)}>Show all products</button>
+              <button type="button" className="mg-btn ghost" onClick={() => setShowAll(true)}>show all products</button>
             )}
             <button type="button" className="mg-btn ghost" onClick={onAddNew}>
               <i className="fa-solid fa-plus" aria-hidden /> I bought a new one
             </button>
           </div>
 
-          <h3 className="mg-eyebrow">Your routines after this</h3>
+          <h3 className="mg-label">your routines after this</h3>
           <ul className="mg-changes" aria-live="polite">
             {changes.map(({ routine, outcome }) => (
               <li key={routine.title + routine.timeOfDay}>
@@ -98,8 +98,8 @@ export function FinishSheet({ product, initialChoice, products, color, imageOf, 
       )}
 
       <div className="mg-row mg-actions">
-        <button type="button" className="mg-btn solid" onClick={() => onConfirm(choice)}>{product.finished ? "Update replacement" : "Mark as finished"}</button>
-        <button type="button" className="mg-btn ghost" onClick={onClose}>Cancel</button>
+        <button type="button" className="mg-cta" onClick={() => onConfirm(choice)}>done</button>
+        <button type="button" className="mg-btn ghost" onClick={onClose}>cancel</button>
       </div>
     </Sheet>
   );

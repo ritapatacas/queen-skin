@@ -156,6 +156,7 @@ export const RadialMenu: React.FC<RadialMenuProps> = ({
   items,
   closeDelay = DEFAULT_CONFIG.closeDelay,
   className,
+  liftBy = 0,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [state, setState] = React.useState<{
@@ -285,7 +286,7 @@ export const RadialMenu: React.FC<RadialMenuProps> = ({
       className={className}
       style={{
         position: 'fixed',
-        bottom: '1.5rem',
+        bottom: `calc(1.5rem + ${liftBy}px)`,
         right: '1.5rem',
         width: CONTAINER_W,
         height: CONTAINER_H,

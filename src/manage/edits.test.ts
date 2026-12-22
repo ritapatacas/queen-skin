@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ALL_PRODUCTS } from "../data/products";
-import { changedProducts, rebase, withStock } from "./edits";
+import { BASE_ROUTINES } from "../data/routines";
+import { applyEdit, changedProducts, describe as describeEdit, formatName, outImpact, parseName, rebase, rebaseEdits, routineCount, startEdits, undoEdit, withStock } from "./edits";
 
 const base = ALL_PRODUCTS.slice(0, 3).map((p) => withStock(p, "in"));
 const [a, b, c] = base;
@@ -24,5 +25,65 @@ describe("manage edits", () => {
     expect(out.find((p) => p.name === "New")?.id).toBe(101);
     expect(out[0].replacedBy).toBe(101);
     expect(out).toHaveLength(5);
+  });
+});
+
+describe("routine count", () => {
+  it("counts routines, in stock or not", () => {
+    expect(routineCount(6)).toBe(9);
+    expect(routineCount(16)).toBe(2);
+    expect(routineCount(17)).toBe(0);
+    expect(routineCount(999)).toBe(0);
+  });
+
+  it("says what being out does to those routines", () => {
+    const stocked = ALL_PRODUCTS.map((p) => withStock(p, "in"));
+    for (const p of stocked) {
+      const { replaced, skipped } = outImpact(p.id, stocked);
+      expect(replaced + skipped).toBe(BASE_ROUTINES.filter((r) => r.steps.some((s) => s.productId === p.id)).length);
+    }
+    const out = stocked.map((p) => (p.id === 6 ? withStock(p, "finished") : p));
+    expect(describeEdit({ kind: "out", id: 6 }, out)).toEqual({ title: "q10 is out", sub: "skipped in 9 routines" });
+    expect(describeEdit({ kind: "back", id: 6 }, stocked).sub).toBe("back in 9 routines");
+  });
+});
+
+describe("name emphasis", () => {
+  it("survives the round trip for every product", () => {
+    for (const p of ALL_PRODUCTS) expect(formatName(parseName(p.name))).toBe(p.name);
+  });
+
+  it("groups neighbouring words and drops stray asterisks", () => {
+    expect(formatName([{ text: "A", big: true }, { text: "B", big: true }, { text: "C", big: false }])).toBe("*A B* C");
+    expect(formatName(parseName("  Gel*  Crème "))).toBe("Gel Crème");
+    expect(parseName("")).toEqual([]);
+  });
+});
+
+describe("undo", () => {
+  const out = [withStock(a, "finished"), b, c];
+  const both = [withStock(a, "finished"), withStock(b, "finished"), c];
+  const one = applyEdit(startEdits(base), out, { kind: "out", id: a.id });
+
+  it("takes back one edit at a time", () => {
+    const two = applyEdit(one, both, { kind: "out", id: b.id });
+    expect(undoEdit(two).list).toEqual(out);
+    expect(undoEdit(undoEdit(two))).toEqual(startEdits(base));
+    expect(undoEdit(startEdits(base))).toEqual(startEdits(base));
+  });
+
+  it("takes back an added product", () => {
+    expect(undoEdit(applyEdit(one, [...out, added], { kind: "add", id: 100 })).list).toEqual(out);
+  });
+
+  it("ignores edits that change nothing, and forgets steps once back to the saved list", () => {
+    expect(applyEdit(one, [...out], { kind: "edit", id: a.id })).toBe(one);
+    expect(applyEdit(one, base, { kind: "back", id: a.id }).past).toEqual([]);
+  });
+
+  it("keeps what others saved when undoing after a refresh", () => {
+    const latest = [a, b, withStock(c, "low")];
+    const undone = undoEdit(rebaseEdits(applyEdit(one, both, { kind: "out", id: b.id }), latest));
+    expect(undone.list).toEqual([withStock(a, "finished"), b, withStock(c, "low")]);
   });
 });

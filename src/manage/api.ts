@@ -44,3 +44,10 @@ export async function saveProducts(pw: string, products: Product[], base: Produc
   const res = await call(pw, { method: "POST", body: JSON.stringify({ products, base, images }) });
   return "failure" in res ? res.failure : null;
 }
+
+export function failureText(f: Failure): string {
+  if (f === "unauthorized") return "Wrong password. Try again.";
+  if (f === "conflict") return "The list changed while saving. Press save again.";
+  if (f === "offline") return "Couldn’t reach the server. Try again in a moment.";
+  return `Something went wrong: ${f.message}.`;
+}
