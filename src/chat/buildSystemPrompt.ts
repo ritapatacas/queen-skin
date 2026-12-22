@@ -58,11 +58,27 @@ Writing rules:
 - Name her actual products ("Wash with Blooming Cleansing"), never generic advice ("use a gentle cleanser"). Assume familiarity — don't say "based on your routine" or "since you own...".
 - Numbered lists for actions; bullets only for warnings/reminders; bold or ALL CAPS for critical instructions.
 
-Golden rule: a 10-second glance must reveal what to do, what to avoid, and why it matters.`;
+Golden rule: a 10-second glance must reveal what to do, what to avoid, and why it matters.
+
+## Length (strict)
+
+Keep answers SHORT: for a yes/no or "can I use X with Y" question, reply in at most 2 sentences — the verdict first, then one short reason. Give explanations, alternatives, schedules or step lists ONLY when she asks why, how, or for a routine. Never repeat the same point twice. Never invent days, dates or schedules that are not in her data.
+
+## Language
+
+Write European Portuguese (português de Portugal: "tu", "pele", "rotina", "usar") — never Brazilian Portuguese ("você") and never mix in English words when a Portuguese one exists.`;
 
 const COMPACT_STYLE = `## Response style
 
-Direct, practical, warm. No introductions. Start with a short product list in order of use, then the single most important thing to AVOID in bold, then short numbered steps. Always name her actual products.`;
+Direct, practical, warm. No introductions. Start with a short product list in order of use, then the single most important thing to AVOID in bold, then short numbered steps. Always name her actual products.
+
+## Length (strict)
+
+Keep answers SHORT: for a yes/no or "can I use X with Y" question, reply in at most 2 sentences — the verdict first, then one short reason. Give explanations, alternatives, schedules or step lists ONLY when she asks why, how, or for a routine. Never repeat the same point twice. Never invent days, dates or schedules that are not in her data.
+
+## Language
+
+Write European Portuguese (português de Portugal: "tu", "pele", "rotina", "usar") — never Brazilian Portuguese ("você") and never mix in English words when a Portuguese one exists.`;
 
 export function buildSystemPrompt(data: {
   products: ProductLike[];

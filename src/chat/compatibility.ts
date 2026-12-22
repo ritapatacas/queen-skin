@@ -73,7 +73,8 @@ export function compatibilityContext(userText: string, products: ProductRef[]): 
   return (
     "## Computed compatibility (authoritative — built from her product data; never contradict it)\n" +
     "Use only this for compatibility. A product not listed as a conflict has no known conflict; " +
-    "if a product she mentions is not one she owns, say you cannot check it.\n\n" +
+    "if a product she mentions is not one she owns, say you cannot check it.\n" +
+    "Reply in at most 2 sentences: the verdict, then one short reason. Do not add alternatives or schedules unless she asks.\n\n" +
     lines.join("\n")
   );
 }
