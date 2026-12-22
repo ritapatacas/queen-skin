@@ -7,7 +7,11 @@
 export const config = { runtime: "edge" };
 
 const MODEL = "gemini-3.8-flash";
-const TIMEOUT_MS = 22_000; // must stay under Vercel's 25s first-byte limit
+// Headers go out immediately (see handler), so the 25s first-byte limit no longer
+// applies; this only caps how long we wait for a provider. safespot's Ollama leg
+// can take 30s+ with the full catalogue prompt.
+const TIMEOUT_MS = 80_000;
+const PING_MS = 10_000;
 
 type Msg = { role: "user" | "model"; parts: { text: string }[] };
 
@@ -104,13 +108,35 @@ export default async function handler(req: Request): Promise<Response> {
     );
   }
 
-  try {
-    const { provider, res } = await Promise.any(attempts);
-    clearTimeout(timer);
-    for (const [name, c] of Object.entries(controllers)) if (name !== provider) c.abort();
-    return res;
-  } catch {
-    clearTimeout(timer);
-    return new Response("Chat is temporarily unavailable", { status: 503 });
-  }
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream({
+    async start(controller) {
+      // Send something right away so Vercel sees an initial response; SSE comment
+      // lines are ignored by the client parser.
+      controller.enqueue(encoder.encode(": ping\n\n"));
+      const ping = setInterval(() => controller.enqueue(encoder.encode(": ping\n\n")), PING_MS);
+      try {
+        const { provider, res } = await Promise.any(attempts);
+        for (const [name, c] of Object.entries(controllers)) if (name !== provider) c.abort();
+        const reader = res.body!.getReader();
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          controller.enqueue(value);
+        }
+      } catch {
+        // Both providers failed or timed out: the client sees an empty reply and shows its error.
+        controller.enqueue(encoder.encode(`data: ${JSON.stringify({ error: "Chat is temporarily unavailable" })}\n\n`));
+      } finally {
+        clearTimeout(timer);
+        clearInterval(ping);
+        controller.close();
+      }
+    },
+  });
+
+  return new Response(stream, {
+    status: 200,
+    headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache, no-transform" },
+  });
 }

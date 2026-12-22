@@ -84,6 +84,7 @@ async function streamChat(
       }
     }
   }
+  if (!full) throw new Error("empty reply");
   return full;
 }
 
