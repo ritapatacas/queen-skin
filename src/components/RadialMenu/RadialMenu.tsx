@@ -69,6 +69,7 @@ const GRID_POS: GridPos[] = [
   { col: 0, row: 0 },
   { col: 0, row: 1 },
   { col: 1, row: 1 },
+  { col: 1, row: 2 },
 ];
 
 function getActionCenter(index: number): { x: number; y: number } {
@@ -252,6 +253,10 @@ export const RadialMenu: React.FC<RadialMenuProps> = ({
     const target = e.currentTarget as HTMLElement;
     target.setPointerCapture(e.pointerId);
     clearCloseTimeout();
+    if (stateRef.current.isOpen && !stateRef.current.isPressed) {
+      setState({ isOpen: false, isPressed: false, activeId: null });
+      return;
+    }
     setState({ isOpen: true, isPressed: true, activeId: null });
   }, [clearCloseTimeout]);
 
@@ -260,25 +265,33 @@ export const RadialMenu: React.FC<RadialMenuProps> = ({
     setState(prev => ({ ...prev, activeId: detectActive(e.clientX, e.clientY) }));
   }, [detectActive]);
 
+  const runAndClose = useCallback((id: string | null): boolean => {
+    const action = id ? items.find(it => it.id === id) : undefined;
+    if (!action) return false;
+    clearCloseTimeout();
+    action.onClick();
+    setState({ isOpen: false, isPressed: false, activeId: null });
+    return true;
+  }, [items, clearCloseTimeout]);
+
+  // Release on the main button: press-and-drag picks the item under the finger;
+  // a plain tap leaves the menu open so the next tap can choose an item.
   const handleUp = useCallback((e: React.PointerEvent) => {
     e.preventDefault();
     try { (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId); } catch {}
+    if (runAndClose(detectActive(e.clientX, e.clientY) ?? stateRef.current.activeId)) return;
+    setState(prev => ({ ...prev, isPressed: false, activeId: null }));
+  }, [detectActive, runAndClose]);
 
-    const cur = stateRef.current;
-    if (cur.activeId) {
-      const action = items.find(it => it.id === cur.activeId);
-      if (action) {
-        action.onClick();
-        setState({ isOpen: false, isPressed: false, activeId: null });
-        return;
-      }
-    }
-
+  // Release on the overlay (menu already open): tap on an item runs it, tap elsewhere closes.
+  const handleOverlayUp = useCallback((e: React.PointerEvent) => {
+    e.preventDefault();
+    if (runAndClose(detectActive(e.clientX, e.clientY))) return;
     clearCloseTimeout();
     closeTimeoutRef.current = setTimeout(() => {
       setState({ isOpen: false, isPressed: false, activeId: null });
     }, closeDelay);
-  }, [items, closeDelay, clearCloseTimeout]);
+  }, [detectActive, runAndClose, closeDelay, clearCloseTimeout]);
 
   // The button holds pointer capture (see handleDown), so if the browser cancels the
   // gesture instead of delivering pointerup (common on touch when a scroll/swipe
@@ -341,7 +354,7 @@ export const RadialMenu: React.FC<RadialMenuProps> = ({
             touchAction: 'none',
           }}
           onPointerMove={handleMove}
-          onPointerUp={handleUp}
+          onPointerUp={handleOverlayUp}
         />
       )}
 
@@ -372,6 +385,7 @@ export const useRadialMenuItems = (
     onNight?: () => void;
     onMorning?: () => void;
     onProducts?: () => void;
+    onMore?: () => void;
   }
 ): RadialMenuItem[] => {
   return useMemo(() => {
@@ -404,8 +418,17 @@ export const useRadialMenuItems = (
       });
     }
 
+    if (handlers.onMore) {
+      items.push({
+        id: 'more',
+        icon: 'fa-solid fa-ellipsis',
+        label: 'More',
+        onClick: handlers.onMore,
+      });
+    }
+
     return items;
-  }, [handlers.onNight, handlers.onMorning, handlers.onProducts]);
+  }, [handlers.onNight, handlers.onMorning, handlers.onProducts, handlers.onMore]);
 };
 
 export default RadialMenu;

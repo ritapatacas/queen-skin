@@ -382,11 +382,17 @@ export default function App() {
     console.log("Products selected");
   }, []);
 
+  const handleMore = useCallback(() => {
+    setActiveTab("mais");
+    setActiveRoutine(null);
+  }, []);
+
   // Create menu items using the convenience hook
   const menuItems = useRadialMenuItems({
     onNight: handleNight,
     onMorning: handleMorning,
     onProducts: handleProducts,
+    onMore: handleMore,
   });
 
   const filtered = useMemo(
