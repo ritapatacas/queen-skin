@@ -4,8 +4,10 @@ import { RadialMenu, useRadialMenuItems } from "./components/RadialMenu";
 import { SwipeableSections } from "./components/SwipeableSections";
 import { SkinChat } from "./chat/SkinChat";
 import { buildSystemPrompt } from "./chat/buildSystemPrompt";
-import { ALL_PRODUCTS, withoutFinished } from "./data/products";
-import { AdminPanel } from "./admin/AdminPanel";
+import { ALL_PRODUCTS, CATEGORY_ORDER, plainName, productImage } from "./data/products";
+import { ROUTINES, weekSchedule } from "./data/routines";
+import { ManageLink } from "./manage/ManageLink";
+import { setTabInUrl, tabFromUrl } from "./manage/route";
 
 const FONT_DISPLAY = "'Brandon Grotesque Bold', sans-serif";
 const FONT_LIGHT = "'Brandon Grotesque KIDS Light', sans-serif";
@@ -18,32 +20,11 @@ const OVERLAY_ON_COLOR_STRONG = "rgba(255,255,255,0.2)";
 const OVERLAY_ON_COLOR = "rgba(255,255,255,0.15)";
 const OVERLAY_ON_COLOR_SOFT = "rgba(255,255,255,0.1)";
 
-const categoryOrder = [
-  "Cleanser",
-  "Exfoliant",
-  "Peeling",
-  "Serum",
-  "Repair",
-  "Anti-Aging",
-  "Moisturizer",
-  "Mattifying Mist",
-];
-
 const products = ALL_PRODUCTS.filter((p) => !p.finished).sort((a, b) => {
-  const idxA = categoryOrder.indexOf(a.category);
-  const idxB = categoryOrder.indexOf(b.category);
+  const idxA = CATEGORY_ORDER.indexOf(a.category);
+  const idxB = CATEGORY_ORDER.indexOf(b.category);
   return (idxA === -1 ? 999 : idxA) - (idxB === -1 ? 999 : idxB);
 });
-
-const weekSchedule = [
-  { day: "Mon", routine: "Treatment", products: ["Effaclar Sérum"], color: "var(--treatment)" },
-  { day: "Tue", routine: "Treatment", products: ["Effaclar Sérum"], color: "var(--treatment)" },
-  { day: "Wed", routine: "Peeling", products: ["Galénic Peeling"], color: "var(--peeling-lavender)" },
-  { day: "Thu", routine: "Recovery", products: ["Collagen / Re-Lift"], color: "var(--recovery)" },
-  { day: "Fri", routine: "Treatment", products: ["Effaclar Sérum"], color: "var(--treatment)" },
-  { day: "Sat", routine: "Treatment", products: ["Effaclar Sérum"], color: "var(--treatment)" },
-  { day: "Sun", routine: "Blackheads", products: ["Effaclar Lotion"], color: "var(--blackheads)" },
-];
 
 const cardColors = ["var(--morning)", "var(--recovery)", "var(--peeling-lavender)", "var(--treatment)", "var(--blackheads)", "var(--pre-makeup)", "var(--irritated)", "var(--acne)", "var(--accent)", "var(--peeling)", "var(--acne-breakout)"];
 
@@ -139,158 +120,7 @@ const TABS = [
   { id: "mais", label: "More" },
 ];
 
-const ROUTINES_ALL = [
-  {
-    title: "Morning",
-    color: "var(--morning)",
-    textColor: "var(--white)",
-    steps: [
-      { num: 1, name: "Blooming Cleansing for Sensitive Skin", productId: 15, note: "30–60 sec, circular motions" },
-      { num: 2, name: "Liftactiv B3 Serum", productId: 2, note: "wait 1 minute" },
-      { num: 3, name: "Cicaplast B5 Spray", productId: 8, note: "optional — sensitive days or after an acid night" },
-      { num: 4, name: "Q10", productId: 6, note: "only on the orbital bone" },
-      { num: 5, name: "Vinergetic C+ Moisturizer", productId: 14, note: "best — vitamin C under SPF50 · alt: Hydrabio, or Vinopure Fluid on oily days" },
-      { num: 6, name: "Lotion AM SPF50", productId: 13, note: "generously, wait 5 min" },
-    ],
-    timeOfDay: "manha",
-  },
-  {
-    title: "Treatment",
-    color: "var(--treatment)",
-    textColor: "var(--white)",
-    steps: [
-      { num: 1, name: "Pure Active Charcoal Cleanser", productId: 16, note: "or Blooming cleanser · double cleanse if wearing makeup" },
-      { num: 2, name: "Pimple Patch", productId: 19, note: "optional — on dry skin over active pimples; the serum can then be applied normally around it" },
-      { num: 3, name: "Effaclar Sérum Ultra Concentré", productId: 3, note: "forehead, nose, chin, cheeks" },
-      { num: 4, name: "Q10", productId: 6, note: "only on the orbital bone" },
-      { num: 5, name: "Hydrabio Gel-Crème", productId: 7, note: "best after acids · alt: Vinosource Sorbet — never Vinopure or Vinergetic tonight" },
-      { num: 6, name: "Effaclar A.I.", productId: 9, note: "optional — only on unpatched pimples" },
-    ],
-    note: "lean routine — Effaclar Sérum is already very active. Don't add extra serums.",
-    timeOfDay: "noite",
-  },
-  {
-    title: "Recovery",
-    color: "var(--recovery)",
-    textColor: "var(--white)",
-    steps: [
-      { num: 1, name: "Blooming Cleansing for Sensitive Skin", productId: 15, note: "" },
-      { num: 2, name: "Liftactiv B3 Serum", productId: 2, note: "optional" },
-      { num: 3, name: "Q10", productId: 6, note: "only on the orbital bone" },
-      { num: 4, name: "Liftactiv Collagen Specialist", productId: 10, note: "or Blooming Skin Re-Lift" },
-      { num: 5, name: "Vinergetic C+ Moisturizer", productId: 14, note: "best — no competing acids · alt: Hydrabio or Vinosource Sorbet" },
-    ],
-    timeOfDay: "noite",
-  },
-  {
-    title: "Peeling",
-    color: "var(--peeling)",
-    textColor: "var(--white)",
-    steps: [
-      { num: 1, name: "Blooming Cleansing for Sensitive Skin", productId: 15, note: "" },
-      { num: 2, name: "Pimple Patch", productId: 19, note: "optional — covering the active pimple lets the peeling go around it instead of skipping the area" },
-      { num: 3, name: "Pureté Sublime Peeling", productId: 5, note: "avoid 1 cm around the eyes, lips and nostrils" },
-      { num: 4, name: "Q10", productId: 6, note: "can apply — no conflict" },
-      { num: 5, name: "Cicaplast B5 Spray", productId: 8, note: "soothing post-peeling" },
-      { num: 6, name: "Hydrabio Gel-Crème", productId: 7, note: "best post-peeling · alt: Vinosource Sorbet only — no Vinergetic or Vinopure" },
-      { num: 7, name: "Effaclar A.I.", productId: 9, note: "optional" },
-    ],
-    warning: "Avoid: Effaclar Sérum · Effaclar Lotion · Liftactiv B3 Serum",
-    timeOfDay: "noite",
-  },
-  {
-    title: "Blackheads",
-    color: "var(--blackheads)",
-    textColor: "var(--white)",
-    steps: [
-      { num: 1, name: "Pure Active Charcoal Cleanser", productId: 16, note: "or Blooming cleanser" },
-      { num: 2, name: "Pimple Patch", productId: 19, note: "optional — seal active pimples so the lotion can be applied normally around them" },
-      { num: 3, name: "Effaclar Astringent Lotion", productId: 4, note: "nose, chin, cheeks" },
-      { num: 4, name: "Liftactiv B3 Serum", productId: 2, note: "optional" },
-      { num: 5, name: "Q10", productId: 6, note: "no conflict" },
-      { num: 6, name: "Cicaplast B5 Spray", productId: 8, note: "optional" },
-      { num: 7, name: "Vinergetic C+ Moisturizer", productId: 14, note: "best if skin is not sensitized · alt: Hydrabio or Vinosource — skip Vinopure (acid stacking)" },
-      { num: 8, name: "Effaclar A.I.", productId: 9, note: "optional" },
-    ],
-    warning: "Avoid: Effaclar Sérum · Pureté Sublime Peeling",
-    timeOfDay: "noite",
-  },
-  {
-    title: "Pre-Makeup",
-    color: "var(--blackheads)",
-    textColor: "var(--white)",
-    steps: [
-      { num: 1, name: "Hydrabio Gel-Crème", productId: 7, note: "best base · alt: Vinopure Fluid for a matte finish on oily days" },
-      { num: 2, name: "Cicaplast B5 Spray", productId: 8, note: "" },
-      { num: 3, name: "Q10", productId: 6, note: "only on the orbital bone" },
-      { num: 4, name: "Normaderm Mattifying Mist", productId: 12, note: "t-zone only" },
-      { num: 5, name: "Effaclar A.I.", productId: 9, note: "only on pimples" },
-      { num: 6, name: "Makeup", note: "" },
-    ],
-    note: "don't add more steps — each extra layer increases the risk of pilling.",
-    timeOfDay: "manha",
-  },
-  {
-    title: "Irritated Skin",
-    color: "var(--peeling-lavender)",
-    textColor: "var(--white)",
-    steps: [
-      { num: 1, name: "Blooming Cleansing for Sensitive Skin", productId: 15, note: "" },
-      { num: 2, name: "Q10", productId: 6, note: "orbital bone only" },
-      { num: 3, name: "Cicaplast B5 Spray", productId: 8, note: "optional" },
-      { num: 4, name: "Hydrabio Gel-Crème", productId: 7, note: "best · alt: Vinosource Sorbet — no Vinergetic or Vinopure on irritated skin" },
-      { num: 5, name: "Lotion AM SPF50", productId: 13, note: "required" },
-    ],
-    warning: "Suspend all actives: Effaclar Sérum · Effaclar Lotion · Peeling · B3 · Vinergetic C+",
-    timeOfDay: "manha",
-  },
-  {
-    title: "Irritated Skin",
-    color: "var(--peeling-lavender)",
-    textColor: "var(--white)",
-    steps: [
-      { num: 1, name: "Blooming Cleansing for Sensitive Skin", productId: 15, note: "" },
-      { num: 2, name: "Q10", productId: 6, note: "orbital bone only" },
-      { num: 3, name: "Cicaplast B5 Spray", productId: 8, note: "barrier repair" },
-      { num: 4, name: "Hydrabio Gel-Crème", productId: 7, note: "best · alt: Vinosource Sorbet — no Vinergetic or Vinopure on irritated skin" },
-    ],
-    warning: "Suspend all actives: Effaclar Sérum · Effaclar Lotion · Peeling · B3 · Vinergetic C+",
-    timeOfDay: "noite",
-  },
-  {
-    title: "Acne Breakout",
-    color: "var(--acne-breakout)",
-    textColor: "var(--white)",
-    steps: [
-      { num: 1, name: "Blooming Cleansing for Sensitive Skin", productId: 15, note: "" },
-      { num: 2, name: "Hydrabio Gel-Crème", productId: 7, note: "best · alt: Vinosource Sorbet — not Vinergetic or Vinopure" },
-      { num: 3, name: "Cicaplast B5 Spray", productId: 8, note: "optional" },
-      { num: 4, name: "Lotion AM SPF50", productId: 13, note: "required" },
-    ],
-    warning: "Suspend: Effaclar Lotion · Peeling · Vinergetic C+",
-    timeOfDay: "manha",
-  },
-  {
-    title: "Acne Breakout",
-    color: "var(--acne-breakout)",
-    textColor: "var(--white)",
-    steps: [
-      { num: 1, name: "Blooming Cleansing for Sensitive Skin", productId: 15, note: "" },
-      { num: 2, name: "Pimple Patch", productId: 19, note: "on the worst lesions — the serum can then cover the rest of the zone normally" },
-      { num: 3, name: "Effaclar Sérum Ultra Concentré", productId: 3, note: "" },
-      { num: 4, name: "Q10", productId: 6, note: "orbital bone only" },
-      { num: 5, name: "Cicaplast B5 Spray", productId: 8, note: "optional" },
-      { num: 6, name: "Effaclar A.I.", productId: 9, note: "only on unpatched lesions" },
-      { num: 7, name: "Hydrabio Gel-Crème", productId: 7, note: "best · alt: Vinosource Sorbet — not Vinergetic or Vinopure" },
-    ],
-    warning: "Suspend: Effaclar Lotion · Peeling · Vinergetic C+",
-    timeOfDay: "noite",
-  },
-];
-
-const ROUTINES = ROUTINES_ALL.map((r) => ({ ...r, steps: withoutFinished(r.steps) }));
-
-const OBJECTIVES = [
+const OBJECTIVES_ALL = [
   { obj: "Sun Spots", priority: "Very High", products: ["CeraVe Lotion AM SPF50", "Vichy Liftactiv B3 Serum"], color: "var(--accent)" },
   { obj: "Post-Acne Marks", priority: "Very High", products: ["CeraVe Lotion AM SPF50", "Vichy Liftactiv B3 Serum", "La Roche-Posay Effaclar Sérum Ultra Concentré"], color: "var(--acne)" },
   { obj: "Blackheads", priority: "Very High", products: ["La Roche-Posay Effaclar Sérum Ultra Concentré", "La Roche-Posay Effaclar Astringent Lotion", "Garnier Pure Active Charcoal Cleanser"], color: "var(--blackheads)" },
@@ -300,6 +130,11 @@ const OBJECTIVES = [
   { obj: "Anti-Aging", priority: "Medium", products: ["Vichy Liftactiv Collagen Specialist", "Blooming Skin Re-Lift with Collagen"], color: "var(--pre-makeup)" },
   { obj: "Eye Contour", priority: "Low", products: ["Cien Q10 Eye Cream"], color: "var(--peeling-lavender)" },
 ];
+
+const finishedNames = new Set(
+  ALL_PRODUCTS.filter((p) => p.finished).flatMap((p) => [plainName(p), `${p.brand} ${plainName(p)}`]),
+);
+const OBJECTIVES = OBJECTIVES_ALL.map((o) => ({ ...o, products: o.products.filter((n) => !finishedNames.has(n)) }));
 
 const EXPECTATIONS = [
   { period: "2–3 months", result: "Fewer blackheads · more even skin · less acne", color: "var(--treatment)" },
@@ -336,7 +171,7 @@ function Badge({ label, color, bg }: { label: string; color: string; bg: string 
 }
 
 function useIsMobile() {
-  const [isMobile, setIsMobile] = useState(false);
+  const [isMobile, setIsMobile] = useState(() => window.matchMedia("(max-width: 767px)").matches);
   useEffect(() => {
     const mql = window.matchMedia("(max-width: 767px)");
     setIsMobile(mql.matches);
@@ -350,7 +185,7 @@ function useIsMobile() {
 export default function App() {
   const [selectedProduct, setSelectedProduct] = useState<null | typeof products[0]>(null);
   const [hoveredStep, setHoveredStep] = useState<{ routineIdx: number; productId: number } | null>(null);
-  const [activeTab, setActiveTab] = useState("noite");
+  const [activeTab, setActiveTab] = useState(() => tabFromUrl() ?? "noite");
   const [activeRoutine, setActiveRoutine] = useState<string | null>(null);
   const [filterCategory, setFilterCategory] = useState("todos");
   const gridRef = useRef<HTMLDivElement>(null);
@@ -361,31 +196,41 @@ export default function App() {
 
   // Mobile swipe navigation
   const isMobile = useIsMobile();
-  const mobileHeaderRef = useRef<HTMLElement>(null);
 
-  // Radial menu handlers
-  const handleNight = useCallback(() => {
-    setActiveTab("noite");
+  const headerRef = useRef<HTMLElement>(null);
+  const [chatOpen, setChatOpen] = useState(false);
+
+  // Changing tab only swaps what is below the cover, so picks from the menu (and
+  // addresses with ?p=) also scroll there. `jump` counts those requests.
+  const [jump, setJump] = useState(() => (tabFromUrl() ? 1 : 0));
+  const goTo = useCallback((tab: string) => {
+    setActiveTab(tab);
     setActiveRoutine(null);
-    console.log("Night routine selected");
+    setJump((n) => n + 1);
   }, []);
+  useEffect(() => {
+    if (!jump) return;
+    const frame = requestAnimationFrame(() => {
+      document.querySelector(`[data-section="${activeTab}"]`)?.scrollTo({ top: 0 });
+      window.scrollTo({ top: headerRef.current?.offsetHeight ?? 0, behavior: jump === 1 && tabFromUrl() ? "instant" : "smooth" });
+    });
+    return () => cancelAnimationFrame(frame);
+    // Only on request: swiping or using the tab bar keeps the scroll position.
+  }, [jump]);
 
-  const handleMorning = useCallback(() => {
-    setActiveTab("manha");
-    setActiveRoutine(null);
-    console.log("Morning routine selected");
-  }, []);
+  const firstTab = useRef(activeTab);
+  useEffect(() => {
+    if (activeTab !== firstTab.current || tabFromUrl()) setTabInUrl(activeTab);
+  }, [activeTab]);
 
+  const handleNight = useCallback(() => goTo("noite"), [goTo]);
+  const handleMorning = useCallback(() => goTo("manha"), [goTo]);
   const handleProducts = useCallback(() => {
-    setActiveTab("produtos");
     setFilterCategory("todos");
-    console.log("Products selected");
-  }, []);
-
-  const handleMore = useCallback(() => {
-    setActiveTab("mais");
-    setActiveRoutine(null);
-  }, []);
+    goTo("produtos");
+  }, [goTo]);
+  const handleMore = useCallback(() => goTo("mais"), [goTo]);
+  const handleAssistant = useCallback(() => setChatOpen(true), []);
 
   // Create menu items using the convenience hook
   const menuItems = useRadialMenuItems({
@@ -393,6 +238,7 @@ export default function App() {
     onMorning: handleMorning,
     onProducts: handleProducts,
     onMore: handleMore,
+    onAssistant: handleAssistant,
   });
 
   const filtered = useMemo(
@@ -520,7 +366,7 @@ export default function App() {
             if (!hoverProduct) return null;
             return (
               <img
-                src={import.meta.env.BASE_URL + "products/cropped/" + hoverProduct.image}
+                src={productImage("cropped", hoverProduct)}
                 alt={hoverProduct.name}
                 style={{
                   position: "absolute",
@@ -587,9 +433,9 @@ export default function App() {
                           ) : step.name}
                         </span>
                       </div>
-                      {(step.note || found?.applicationTime) && (
+                      {(step.note || found?.applicationTime || found?.runningLow) && (
                         <span style={{ fontFamily: FONT_LIGHT, fontSize: "0.78rem", color: "rgba(235,235,245,0.7)", marginTop: "-0.25rem", paddingLeft: "calc(26px + 0.75rem)" }}>
-                          {[step.note, found?.applicationTime].filter(Boolean).join(" · ")}
+                          {[step.note, found?.applicationTime, found?.runningLow && "running low"].filter(Boolean).join(" · ")}
                         </span>
                       )}
                     </>
@@ -688,7 +534,7 @@ export default function App() {
                   }}
                 >
                   <img
-                    src={import.meta.env.BASE_URL + "products/square/" + imageProduct.image}
+                    src={productImage("square", imageProduct)}
                     alt={imageProduct.name}
                     style={{
                       position: "absolute",
@@ -777,6 +623,7 @@ export default function App() {
         })()}
       </div>
       </div>
+      <ManageLink />
     </section>
   );
 
@@ -790,7 +637,7 @@ export default function App() {
       background: "var(--bg-secondary)",
     }}>
       <header
-        ref={isMobile ? mobileHeaderRef : null}
+        ref={headerRef}
         style={{
           background: "var(--primary)",
           padding: isMobile ? "3rem 1.5rem" : "4rem 1.5rem 3rem",
@@ -1024,7 +871,7 @@ export default function App() {
         {isMobile ? (
           activeTab === "mais" ? (
             <>
-              <AdminPanel />
+              <ManageLink />
               <section style={{ padding: "1.25rem 1.5rem" }}>
                 <p style={{ color: "var(--text-secondary)", fontSize: "0.85rem", marginBottom: "1.5rem", lineHeight: 1.5 }}>
                   Night routine by day of the week. The morning routine is always the same.
@@ -1277,7 +1124,7 @@ export default function App() {
                             }}
                           >
                             <img
-                              src={import.meta.env.BASE_URL + "products/square/" + imageProduct.image}
+                              src={productImage("square", imageProduct)}
                               alt={imageProduct.name}
                               style={{
                                 position: "absolute",
@@ -1367,6 +1214,7 @@ export default function App() {
                   })()}
                 </div>
                 </div>
+                <ManageLink />
               </section>
             )}
 
@@ -1393,7 +1241,7 @@ export default function App() {
                         if (!hoverProduct) return null;
                         return (
                           <img
-                            src={import.meta.env.BASE_URL + "products/cropped/" + hoverProduct.image}
+                            src={productImage("cropped", hoverProduct)}
                             alt={hoverProduct.name}
                             style={{
                               position: "absolute",
@@ -1460,9 +1308,9 @@ export default function App() {
                                       ) : step.name}
                                     </span>
                                   </div>
-                                  {(step.note || found?.applicationTime) && (
+                                  {(step.note || found?.applicationTime || found?.runningLow) && (
                                     <span style={{ fontFamily: FONT_LIGHT, fontSize: "0.78rem", color: "rgba(235,235,245,0.7)", marginTop: "-0.25rem", paddingLeft: "calc(26px + 0.75rem)" }}>
-                                      {[step.note, found?.applicationTime].filter(Boolean).join(" · ")}
+                                      {[step.note, found?.applicationTime, found?.runningLow && "running low"].filter(Boolean).join(" · ")}
                                     </span>
                                   )}
                                 </>
@@ -1510,7 +1358,7 @@ export default function App() {
             )}
 
             {activeTab === "mais" && (<>
-              <AdminPanel />
+              <ManageLink />
               <section style={{ padding: "1.25rem 1.5rem" }}>
                 <p style={{ color: "var(--text-secondary)", fontSize: "0.85rem", marginBottom: "1.5rem", lineHeight: 1.5 }}>
                   Night routine by day of the week. The morning routine is always the same.
@@ -1796,7 +1644,7 @@ export default function App() {
 
               <div style={{ display: "flex", gap: "2rem", alignItems: "center", marginBottom: "1.25rem" }}>
                 <img
-                  src={import.meta.env.BASE_URL + "products/cropped/" + selectedProduct.image}
+                  src={productImage("cropped", selectedProduct)}
                   alt={selectedProduct.name}
                   style={{
                     maxWidth: 170,
@@ -1899,6 +1747,8 @@ export default function App() {
       )}
 
       <SkinChat
+        open={chatOpen}
+        onClose={() => setChatOpen(false)}
         systemPrompt={chatSystemPrompt}
         compactPrompt={chatCompactPrompt}
         products={products.map((p) => ({ id: p.id, name: p.name.replace(/\*/g, "") }))}

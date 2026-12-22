@@ -10,6 +10,9 @@ export function SwipeableSections({
   onTabChange: (id: string) => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
+  // Set while scrolling to a tab chosen elsewhere: the tabs passed on the way are not picks.
+  const targetRef = useRef<number | null>(null);
+  const mountedRef = useRef(false);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -19,6 +22,10 @@ export function SwipeableSections({
       const scrollLeft = container.scrollLeft;
       const width = container.clientWidth;
       if (width === 0) return;
+      if (targetRef.current !== null) {
+        if (Math.abs(scrollLeft - targetRef.current) <= 2) targetRef.current = null;
+        return;
+      }
       const sectionIndex = Math.round(scrollLeft / width);
       const section = sections[sectionIndex];
       if (section && section.id !== activeTab) {
@@ -37,17 +44,21 @@ export function SwipeableSections({
     if (sectionIndex >= 0) {
       const targetScroll = sectionIndex * container.clientWidth;
       if (Math.abs(container.scrollLeft - targetScroll) > 1) {
+        targetRef.current = targetScroll;
         container.scrollTo({
           left: targetScroll,
-          behavior: "smooth",
+          behavior: mountedRef.current ? "smooth" : "instant",
         });
       }
     }
-  }, [activeTab, sections]);
+    mountedRef.current = true;
+    // `sections` is a new array on every render; only a tab change should scroll.
+  }, [activeTab]);
 
   return (
     <div
       ref={containerRef}
+      onPointerDown={() => { targetRef.current = null; }}
       style={{
         display: "flex",
         overflowX: "auto",

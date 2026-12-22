@@ -1,0 +1,125 @@
+/* Manage page: the app's flat colour blocks, square corners and lowercase display type.
+   Anything you can press has a visible box or an underline. */
+.mg-page { --display: 'Brandon Grotesque Bold', sans-serif; min-height: 100dvh; background: var(--bg-secondary); padding-bottom: 7rem; }
+.mg-wrap { max-width: 960px; margin: 0 auto; padding: 0 1.5rem; width: 100%; }
+.mg-page button, .mg-page a, .mg-page label { touch-action: manipulation; }
+.mg-page button { cursor: pointer; }
+.mg-page button:disabled { opacity: 0.5; cursor: default; }
+.mg-page :focus-visible, .mg-link:focus-visible { outline: 3px solid var(--white); outline-offset: -3px; box-shadow: 0 0 0 2px var(--text-primary); }
+
+.mg-header { background: var(--primary); color: var(--white); padding: 1.25rem 0 2.25rem; }
+.mg-back { background: none; border: 0; color: inherit; font-size: 0.82rem; min-height: 44px; display: inline-flex; gap: 0.5rem; align-items: center; }
+.mg-back:hover { text-decoration: underline; text-underline-offset: 3px; }
+.mg-header h1 { font-family: var(--display); font-weight: normal; font-size: clamp(3.6rem, 11vw, 7rem); line-height: 1.1; letter-spacing: -0.01em; margin: 0.5rem 0 1.1rem; }
+.mg-header p { font-size: 0.9rem; line-height: 1.55; max-width: 46ch; color: rgba(255,255,255,0.85); }
+
+.mg-bar { position: sticky; top: 0; z-index: 10; background: var(--white); border-bottom: 1px solid var(--border-light); }
+.mg-bar .mg-wrap { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; }
+.mg-filters { display: flex; gap: 1.1rem; }
+.mg-filters button { background: none; border: 0; border-bottom: 2px solid transparent; min-height: 52px; font-size: 0.82rem; color: var(--text-secondary); white-space: nowrap; }
+.mg-filters button span { font-size: 0.72rem; font-variant-numeric: tabular-nums; }
+.mg-filters button:hover { color: var(--text-primary); }
+.mg-filters button[aria-pressed="true"] { font-weight: 600; color: var(--primary); border-color: var(--primary); }
+.mg-bar :focus-visible { outline-color: var(--primary); box-shadow: none; }
+.mg-add { background: var(--primary); color: var(--white); border: 0; min-height: 40px; padding: 0 0.9rem; font-size: 0.82rem; font-weight: 600; white-space: nowrap; }
+.mg-add:hover { background: var(--primary-hover); }
+
+.mg-main { padding-top: 2rem; }
+.mg-empty { color: var(--text-secondary); padding: 3rem 0; }
+.mg-grid { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.mg-card { color: var(--white); min-height: 290px; display: flex; flex-direction: column; min-width: 0; }
+.mg-card-top { display: flex; justify-content: space-between; align-items: center; padding: 0.6rem 0.6rem 0 1rem; }
+.mg-eyebrow { font-size: 0.68rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(255,255,255,0.88); }
+.mg-edit { background: rgba(0,0,0,0.2); border: 0; color: var(--white); font-size: 0.75rem; font-weight: 500; min-height: 36px; padding: 0 0.75rem; display: inline-flex; gap: 0.4rem; align-items: center; }
+.mg-edit:hover { background: rgba(0,0,0,0.38); }
+.mg-card-mid { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.75rem 1rem; min-width: 0; }
+.mg-card h2 { font-family: var(--display); font-weight: normal; font-size: 1.3rem; line-height: 0.98; letter-spacing: -0.01em; text-transform: lowercase; min-width: 0; overflow-wrap: break-word; }
+.mg-card h2 em { font-style: normal; font-size: 1.6em; display: inline-block; }
+.mg-card img { width: 84px; height: 140px; object-fit: contain; flex-shrink: 0; }
+.mg-card.finished img { filter: grayscale(1); opacity: 0.45; }
+.mg-card.finished h2 { opacity: 0.6; }
+.mg-card.finished h2, .mg-card.finished h2 em { text-decoration: line-through; text-decoration-thickness: 2px; }
+.mg-replaced { display: flex; justify-content: space-between; gap: 0.75rem; align-items: center; text-align: left; background: none; border: 0; color: var(--white); font-size: 0.78rem; line-height: 1.35; min-height: 44px; padding: 0.25rem 1rem; }
+.mg-replaced u { text-underline-offset: 3px; font-weight: 600; }
+.mg-replaced:hover { background: rgba(255,255,255,0.1); }
+
+.mg-stock { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; margin: 0 0.6rem 0.6rem; background: rgba(0,0,0,0.24); padding: 3px; }
+.mg-stock button { background: none; border: 0; color: var(--white); font-size: 0.78rem; font-weight: 500; min-height: 44px; padding: 0 0.2rem; transition: background 0.15s; }
+.mg-stock button:hover { background: rgba(255,255,255,0.16); }
+.mg-stock button[aria-pressed="true"] { background: var(--white); color: var(--text-primary); font-weight: 600; cursor: default; }
+.mg-card.low .mg-stock button[aria-pressed="true"] { background: #F3C98B; }
+
+.mg-row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+.mg-btn { border: 1px solid rgba(255,255,255,0.6); background: none; color: var(--white); min-height: 44px; padding: 0 1.1rem; font-size: 0.85rem; font-weight: 600; }
+.mg-btn:hover:not(:disabled) { background: rgba(255,255,255,0.14); }
+.mg-btn.solid { background: var(--white); color: var(--text-primary); border-color: var(--white); }
+.mg-btn.solid:hover:not(:disabled) { background: var(--bg-primary); }
+
+.mg-save { position: fixed; inset: auto 0 0; z-index: 20; background: var(--text-primary); color: var(--white); padding: 0.75rem 0 calc(0.75rem + env(safe-area-inset-bottom)); }
+.mg-save .mg-wrap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.6rem 1rem; }
+.mg-save p { font-size: 0.85rem; line-height: 1.4; }
+.mg-save input { width: 170px; }
+
+.mg-page input:not([type="radio"], [type="checkbox"], [type="file"]), .mg-page textarea, .mg-page select {
+  font: inherit; font-size: 1rem; background: var(--white); color: var(--text-primary); border: 0; border-radius: 0; min-height: 44px; padding: 0.6rem 0.75rem; min-width: 0;
+}
+.mg-page ::placeholder { color: var(--text-secondary); opacity: 1; }
+
+.mg-sheet { border: 0; width: 100%; max-width: none; height: 100dvh; max-height: none; color: var(--white); overflow-y: auto; overscroll-behavior: contain; }
+.mg-sheet-body { max-width: 640px; margin: 0 auto; padding: 4.5rem 1.5rem 0; }
+.mg-close { position: fixed; top: 1rem; right: 1rem; z-index: 2; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(0,0,0,0.3); color: var(--white); font-size: 1.1rem; }
+.mg-sheet-title { font-family: var(--display); font-weight: normal; font-size: clamp(2.3rem, 7.5vw, 4rem); line-height: 0.98; letter-spacing: -0.01em; text-transform: lowercase; margin: 0.3rem 0 1.75rem; overflow-wrap: break-word; }
+.mg-text { line-height: 1.6; font-size: 0.95rem; }
+.mg-options { border: 0; min-width: 0; margin-bottom: 0.75rem; }
+.mg-options legend { margin-bottom: 0.6rem; }
+.mg-option, .mg-photo { display: flex; align-items: center; gap: 0.85rem; padding: 0.55rem 0.9rem 0.55rem 0.55rem; background: rgba(0,0,0,0.16); cursor: pointer; margin-bottom: 3px; position: relative; }
+.mg-option:hover, .mg-photo:hover { background: rgba(0,0,0,0.28); }
+.mg-option input, .mg-photo input, .mg-zones input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.mg-option:has(:checked) { background: var(--white); color: var(--text-primary); }
+.mg-option:has(:focus-visible), .mg-photo:has(:focus-visible), .mg-zones label:has(:focus-visible) { outline: 3px solid var(--white); outline-offset: 2px; }
+.mg-option-img { width: 48px; height: 52px; flex-shrink: 0; display: grid; place-items: center; font-size: 1.1rem; }
+.mg-option-img img { width: 48px; height: 52px; object-fit: contain; }
+.mg-option-text { flex: 1; min-width: 0; font-size: 0.92rem; line-height: 1.35; }
+.mg-option-text strong { font-weight: 600; display: block; }
+.mg-option-text small { font-size: 0.78rem; opacity: 0.88; }
+.mg-option-check { visibility: hidden; }
+.mg-option:has(:checked) .mg-option-check { visibility: visible; }
+
+h3.mg-eyebrow { margin: 2rem 0 0.4rem; }
+.mg-changes { list-style: none; }
+.mg-changes li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 1rem; padding: 0.65rem 0; border-top: 1px solid rgba(255,255,255,0.25); font-size: 0.88rem; line-height: 1.35; }
+.mg-changes small { display: block; font-size: 0.76rem; opacity: 0.88; }
+.mg-change-routine { font-family: var(--display); font-size: 1.15rem; line-height: 1.1; }
+.mg-change-routine small { font-family: 'Inter', sans-serif; display: inline; }
+.mg-notice { background: rgba(0,0,0,0.25); padding: 0.8rem 1rem; font-size: 0.82rem; line-height: 1.5; margin-top: 0.75rem; }
+.mg-actions { position: sticky; bottom: 0; background: inherit; padding: 1rem 0 calc(1rem + env(safe-area-inset-bottom)); margin-top: 1.25rem; }
+.mg-sheet-body, .mg-sheet-body form { background: inherit; }
+
+.mg-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.mg-fields .wide { grid-column: 1 / -1; }
+.mg-field { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
+.mg-field > span, .mg-zones legend { font-size: 0.8rem; font-weight: 600; }
+.mg-field textarea { resize: vertical; line-height: 1.45; field-sizing: content; }
+.mg-hint { font-size: 0.78rem; margin-top: -0.5rem; opacity: 0.9; }
+.mg-zones { border: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.mg-zones legend { margin-bottom: 0.4rem; }
+.mg-zones label { position: relative; cursor: pointer; background: rgba(0,0,0,0.18); font-size: 0.82rem; min-height: 40px; padding: 0 0.85rem; display: inline-flex; align-items: center; }
+.mg-zones label:has(:checked) { background: var(--white); color: var(--text-primary); font-weight: 600; }
+
+.mg-link { display: flex; align-items: center; gap: 1.25rem; background: var(--primary); color: var(--white); padding: 1.4rem 1.5rem; }
+.mg-link:hover { background: var(--primary-hover); }
+.mg-link-title { display: block; font-family: 'Brandon Grotesque Bold', sans-serif; font-size: 1.9rem; line-height: 1; }
+.mg-link-sub { display: block; font-size: 0.8rem; margin-top: 0.4rem; color: rgba(255,255,255,0.85); }
+
+@media (max-width: 599px) {
+  .mg-wide-only { display: none; }
+  .mg-filters { gap: 0.9rem; }
+  .mg-wrap { padding: 0 1rem; }
+  .mg-main { padding: 0; }
+  .mg-empty { padding: 3rem 1rem; }
+  .mg-card { min-height: 220px; }
+  .mg-card img { width: 72px; height: 104px; }
+  .mg-fields { grid-template-columns: 1fr; }
+  .mg-save input { flex: 1 1 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .mg-page * { transition: none !important; } }
