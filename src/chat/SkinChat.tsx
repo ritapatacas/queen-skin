@@ -91,15 +91,18 @@ async function streamChat(
 }
 
 export function SkinChat({
+  open,
+  onClose,
   systemPrompt,
   compactPrompt,
   products,
 }: {
+  open: boolean;
+  onClose: () => void;
   systemPrompt: string;
   compactPrompt: string;
   products: { id: number; name: string }[];
 }) {
-  const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -133,35 +136,11 @@ export function SkinChat({
 
   return (
     <>
-      <button
-        onClick={() => setOpen((o) => !o)}
-        aria-label="Skincare assistant"
-        style={{
-          position: "fixed",
-          top: "1rem",
-          right: "1rem",
-          zIndex: 60,
-          width: "3.25rem",
-          height: "3.25rem",
-          borderRadius: "50%",
-          border: "none",
-          cursor: "pointer",
-          background: "var(--primary)",
-          color: "var(--white)",
-          fontFamily: FONT_DISPLAY,
-          fontSize: "1.3rem",
-          boxShadow: "0 4px 16px rgba(0,0,0,0.25)",
-          touchAction: "manipulation",
-        }}
-      >
-        {open ? "×" : "✦"}
-      </button>
-
       {open && (
         <div
           style={{
             position: "fixed",
-            top: "4.75rem",
+            top: "1rem",
             right: "1rem",
             zIndex: 60,
             width: "min(24rem, calc(100vw - 3rem))",
@@ -173,8 +152,11 @@ export function SkinChat({
             overflow: "hidden",
           }}
         >
-          <div style={{ background: "var(--primary)", color: "var(--white)", padding: "0.75rem 1rem", fontFamily: FONT_DISPLAY, fontSize: "0.95rem", letterSpacing: "0.04em" }}>
+          <div style={{ background: "var(--primary)", color: "var(--white)", padding: "0 0 0 1rem", display: "flex", justifyContent: "space-between", alignItems: "center", fontFamily: FONT_DISPLAY, fontSize: "0.95rem", letterSpacing: "0.04em" }}>
             Skin Assistant
+            <button onClick={onClose} aria-label="Close assistant" style={{ width: 44, height: 44, border: "none", background: "none", color: "inherit", fontSize: "1rem", cursor: "pointer" }}>
+              <i className="fa-solid fa-xmark" aria-hidden />
+            </button>
           </div>
 
           <div ref={scrollRef} style={{ flex: 1, overflowY: "auto", padding: "1rem", display: "flex", flexDirection: "column", gap: "0.6rem" }}>
@@ -205,6 +187,7 @@ export function SkinChat({
           </div>
           <div style={{ display: "flex", gap: "0.5rem", padding: "0.75rem", borderTop: "1px solid rgba(0,0,0,0.1)" }}>
             <input
+              autoFocus
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && send()}

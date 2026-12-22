@@ -150,6 +150,9 @@ export interface RadialMenuProps {
   /** Optional className for additional styling */
   className?: string;
   
+  /** Raises the button by this many pixels, e.g. above a bar at the bottom */
+  liftBy?: number;
+
   /** Optional z-index (defaults to 1000) */
   zIndex?: number;
 }

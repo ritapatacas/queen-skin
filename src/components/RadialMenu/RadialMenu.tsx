@@ -1,9 +1,6 @@
 /**
- * RadialMenu Component
- * 
- * Layout: 2x2 grid
- *   [Action 0] [Menu Button]
- *   [Action 1] [Action 2]
+ * Floating menu: a button that opens a labelled column of actions above it.
+ * Works with a click/tap (then pick one), press-and-drag, or the keyboard.
  */
 
 import React, { useCallback, useMemo, useRef } from 'react';
@@ -15,14 +12,14 @@ const DEFAULT_CONFIG = {
   closeDelay: 300,
   springStiffness: 300,
   springDamping: 20,
-  hoverScale: 1.2,
+  hoverScale: 1.06,
   buttonBgColor: 'rgba(57, 60, 162, 0.9)',
-  actionBgColor: 'rgba(255, 255, 255, 0.15)',
+  actionBgColor: '#393CA2',
   buttonIconColor: '#ffffff',
   actionIconColor: '#ffffff',
   hoverGlowColor: 'rgba(255, 255, 255, 0.3)',
   buttonSize: 56,
-  actionSize: 38,
+  actionSize: 44,
   iconSize: 18,
   gap: 8,
   zIndex: 1000,
@@ -35,50 +32,18 @@ const springTransition = {
 };
 
 const B = DEFAULT_CONFIG.buttonSize;  // 56
-const A = DEFAULT_CONFIG.actionSize;   // 38
+const A = DEFAULT_CONFIG.actionSize;   // 44
 const G = DEFAULT_CONFIG.gap;          // 8
 
-// Container size to fit all items: 2 columns × (actionSize + gap) + buttonSize offset
-const CONTAINER_W = B + A + G;  // 56 + 38 + 8 = 102
-const CONTAINER_H = B + A + G;  // same
+// Wide enough for the longest label; the button sits in the bottom-right corner.
+const CONTAINER_W = 220;
+const CONTAINER_H = B;
+const BTN_X = CONTAINER_W - B;
+const BTN_Y = 0;
+const CX = BTN_X + B / 2;
 
-// Grid cell positions (relative to container's top-left)
-// Menu button at top-right: (B/2, B/2) from top-right
-// Actions positioned by their center relative to button center:
-//   Action 0 (col=0, row=0): button center + (-(A+G), 0) = (-46, 0) from button center
-//   Action 1 (col=0, row=1): button center + (-(A+G), A+G) = (-46, 46)
-//   Action 2 (col=1, row=1): button center + (0, A+G) = (0, 46)
-// Button center is at (CONTAINER_W - B/2, B/2) = (74, 28) from container's top-left
-
-// Let's place the button at (CONTAINER_W - B, 0) from container's top-left = (46, 0)
-// Button center = (46 + 28, 0 + 28) = (74, 28) from container's top-left
-// Action center relative to container:
-
-// Button sits at the bottom-right of the container; actions open upward.
-const BTN_X = CONTAINER_W - B; // right-aligned at 46
-const BTN_Y = CONTAINER_H - B;
-const CX = BTN_X + B / 2; // center X = 74
-const CY = BTN_Y + B / 2;
-
-interface GridPos {
-  col: number;
-  row: number;
-}
-
-const GRID_POS: GridPos[] = [
-  { col: 0, row: 0 },
-  { col: 0, row: 1 },
-  { col: 1, row: 1 },
-  { col: 1, row: 2 },
-];
-
-function getActionCenter(index: number): { x: number; y: number } {
-  const g = GRID_POS[index];
-  return {
-    x: CX + (g.col - 1) * (A + G),
-    y: CY - g.row * (A + G),
-  };
-}
+/** Vertical centre of an action, relative to the container's top. */
+const actionY = (index: number) => BTN_Y - G - A / 2 - index * (A + G);
 
 interface MainButtonProps {
   isOpen: boolean;
@@ -86,14 +51,16 @@ interface MainButtonProps {
   onPointerDown: (e: React.PointerEvent) => void;
   onPointerUp: (e: React.PointerEvent) => void;
   onPointerCancel: (e: React.PointerEvent) => void;
+  onClick: () => void;
 }
 
-const MainButton: React.FC<MainButtonProps> = ({ isOpen, isPressed, onPointerDown, onPointerUp, onPointerCancel }) => {
+const MainButton: React.FC<MainButtonProps> = ({ isOpen, isPressed, onPointerDown, onPointerUp, onPointerCancel, onClick }) => {
   return (
     <motion.button
       onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerCancel}
+      onClick={onClick}
       className="radial-menu-button"
       style={{
         position: 'absolute',
@@ -115,8 +82,8 @@ const MainButton: React.FC<MainButtonProps> = ({ isOpen, isPressed, onPointerDow
         backdropFilter: 'blur(10px)',
         WebkitBackdropFilter: 'blur(10px)',
         zIndex: 1001,
+        pointerEvents: 'auto',
         touchAction: 'none',
-        outline: 'none',
       }}
       initial={false}
       animate={{
@@ -125,8 +92,7 @@ const MainButton: React.FC<MainButtonProps> = ({ isOpen, isPressed, onPointerDow
       }}
       transition={springTransition}
       whileHover={{ scale: 1.05 }}
-      whileTap={{ scale: 0.9 }}
-      aria-label="Open menu"
+      aria-label={isOpen ? "Close menu" : "Open menu"}
       aria-expanded={isOpen}
     >
       <i className="fa-solid fa-ellipsis" style={{ fontSize: DEFAULT_CONFIG.iconSize * 1.2 }} />
@@ -148,53 +114,41 @@ const ActionItem: React.FC<ActionItemProps> = ({
   item, isActive, isOpen, index, onClick, onPointerEnter, onPointerLeave,
 }) => {
   const delay = index * 0.05;
-  const center = getActionCenter(index);
 
   return (
-    <motion.div
+    <motion.button
+      type="button"
       className="radial-menu-action"
       style={{
         position: 'absolute',
-        left: center.x - A / 2,
-        top: center.y - A / 2,
-        width: A,
+        right: (B - A) / 2,
+        top: actionY(index) - A / 2,
         height: A,
-        borderRadius: '50%',
-        backgroundColor: DEFAULT_CONFIG.actionBgColor,
+        padding: 0,
+        border: 'none',
+        borderRadius: A / 2,
         display: 'flex',
         alignItems: 'center',
-        justifyContent: 'center',
+        whiteSpace: 'nowrap',
+        backgroundColor: isActive ? '#2E3090' : DEFAULT_CONFIG.actionBgColor,
+        color: DEFAULT_CONFIG.actionIconColor,
         cursor: 'pointer',
         zIndex: 1000,
         touchAction: 'none',
-        boxShadow: isActive
-          ? `0 0 20px ${DEFAULT_CONFIG.hoverGlowColor}, 0 0 40px ${DEFAULT_CONFIG.hoverGlowColor}40`
-          : '0 2px 8px rgba(0, 0, 0, 0.2)',
+        transformOrigin: 'right center',
+        boxShadow: '0 2px 10px rgba(0, 0, 0, 0.25)',
       }}
-      initial={{ scale: 0, opacity: 0 }}
-      animate={{
-        scale: isActive ? DEFAULT_CONFIG.hoverScale : 1,
-        opacity: isOpen ? 1 : 0,
-      }}
-      exit={{ scale: 0, opacity: 0 }}
-      transition={{ ...springTransition, delay, duration: DEFAULT_CONFIG.animationDuration / 1000 }}
+      initial={{ scale: 0.6, opacity: 0 }}
+      animate={{ scale: isActive ? DEFAULT_CONFIG.hoverScale : 1, opacity: isOpen ? 1 : 0 }}
+      exit={{ scale: 0.6, opacity: 0, transition: { duration: 0.12 } }}
+      transition={{ ...springTransition, delay }}
       onClick={onClick}
       onPointerEnter={onPointerEnter}
       onPointerLeave={onPointerLeave}
-      role="button"
-      aria-label={item.label}
-      tabIndex={isOpen ? 0 : -1}
     >
-      <i
-        className={item.icon}
-        style={{
-          fontSize: DEFAULT_CONFIG.iconSize,
-          color: DEFAULT_CONFIG.actionIconColor,
-          transform: isActive ? 'scale(1.15)' : 'scale(1)',
-          transition: 'transform 0.2s ease',
-        }}
-      />
-    </motion.div>
+      <span style={{ paddingLeft: 18, fontSize: '0.88rem', fontWeight: 600 }}>{item.label}</span>
+      <i className={item.icon} aria-hidden style={{ width: A, textAlign: 'center', fontSize: DEFAULT_CONFIG.iconSize }} />
+    </motion.button>
   );
 };
 
@@ -202,6 +156,7 @@ export const RadialMenu: React.FC<RadialMenuProps> = ({
   items,
   closeDelay = DEFAULT_CONFIG.closeDelay,
   className,
+  liftBy = 0,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [state, setState] = React.useState<{
@@ -212,6 +167,8 @@ export const RadialMenu: React.FC<RadialMenuProps> = ({
 
   const stateRef = useRef(state);
   stateRef.current = state;
+
+  const lastPointerRef = useRef(0);
 
   const closeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -226,25 +183,9 @@ export const RadialMenu: React.FC<RadialMenuProps> = ({
     const el = containerRef.current;
     if (!el) return null;
     const rect = el.getBoundingClientRect();
-    const originX = rect.left;
-    const originY = rect.top;
-
-    let closestId: string | null = null;
-    let closestDist = Infinity;
-
-    items.forEach((item, index) => {
-      const c = getActionCenter(index);
-      const dist = Math.sqrt(
-        Math.pow(clientX - (originX + c.x), 2) +
-        Math.pow(clientY - (originY + c.y), 2)
-      );
-      if (dist <= A && dist < closestDist) {
-        closestDist = dist;
-        closestId = item.id;
-      }
-    });
-
-    return closestId;
+    if (clientX < rect.left || clientX > rect.left + CX + A) return null;
+    const index = items.findIndex((_, i) => Math.abs(clientY - (rect.top + actionY(i))) <= (A + G) / 2);
+    return items[index]?.id ?? null;
   }, [items]);
 
   const handleDown = useCallback((e: React.PointerEvent) => {
@@ -278,10 +219,18 @@ export const RadialMenu: React.FC<RadialMenuProps> = ({
   // a plain tap leaves the menu open so the next tap can choose an item.
   const handleUp = useCallback((e: React.PointerEvent) => {
     e.preventDefault();
+    lastPointerRef.current = Date.now();
     try { (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId); } catch {}
     if (runAndClose(detectActive(e.clientX, e.clientY) ?? stateRef.current.activeId)) return;
     setState(prev => ({ ...prev, isPressed: false, activeId: null }));
   }, [detectActive, runAndClose]);
+
+  // Keyboard and screen readers only send a click. The click that follows a pointer
+  // press is ignored: handleDown/handleUp already dealt with it.
+  const handleClick = useCallback(() => {
+    if (Date.now() - lastPointerRef.current < 700) return;
+    setState(prev => ({ isOpen: !prev.isOpen, isPressed: false, activeId: null }));
+  }, []);
 
   // Release on the overlay (menu already open): tap on an item runs it, tap elsewhere closes.
   const handleOverlayUp = useCallback((e: React.PointerEvent) => {
@@ -320,6 +269,15 @@ export const RadialMenu: React.FC<RadialMenuProps> = ({
     setState(prev => ({ ...prev, activeId: null }));
   }, []);
 
+  React.useEffect(() => {
+    if (!state.isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setState({ isOpen: false, isPressed: false, activeId: null });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [state.isOpen]);
+
   React.useEffect(() => () => clearCloseTimeout(), [clearCloseTimeout]);
 
   return (
@@ -328,11 +286,12 @@ export const RadialMenu: React.FC<RadialMenuProps> = ({
       className={className}
       style={{
         position: 'fixed',
-        bottom: '1.5rem',
+        bottom: `calc(1.5rem + ${liftBy}px)`,
         right: '1.5rem',
         width: CONTAINER_W,
         height: CONTAINER_H,
         zIndex: DEFAULT_CONFIG.zIndex,
+        pointerEvents: state.isOpen ? 'auto' : 'none',
       }}
     >
       {/* Main menu button */}
@@ -342,6 +301,7 @@ export const RadialMenu: React.FC<RadialMenuProps> = ({
         onPointerDown={handleDown}
         onPointerUp={handleUp}
         onPointerCancel={handleCancel}
+        onClick={handleClick}
       />
 
       {/* Full-screen overlay for pointer tracking when open */}
@@ -386,6 +346,7 @@ export const useRadialMenuItems = (
     onMorning?: () => void;
     onProducts?: () => void;
     onMore?: () => void;
+    onAssistant?: () => void;
   }
 ): RadialMenuItem[] => {
   return useMemo(() => {
@@ -421,14 +382,23 @@ export const useRadialMenuItems = (
     if (handlers.onMore) {
       items.push({
         id: 'more',
-        icon: 'fa-solid fa-ellipsis',
-        label: 'More',
+        icon: 'fa-solid fa-calendar-days',
+        label: 'Week & goals',
         onClick: handlers.onMore,
       });
     }
 
+    if (handlers.onAssistant) {
+      items.push({
+        id: 'assistant',
+        icon: 'fa-solid fa-wand-magic-sparkles',
+        label: 'Assistant',
+        onClick: handlers.onAssistant,
+      });
+    }
+
     return items;
-  }, [handlers.onNight, handlers.onMorning, handlers.onProducts, handlers.onMore]);
+  }, [handlers.onNight, handlers.onMorning, handlers.onProducts, handlers.onMore, handlers.onAssistant]);
 };
 
 export default RadialMenu;

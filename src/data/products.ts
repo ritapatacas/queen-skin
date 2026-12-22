@@ -1,5 +1,5 @@
-// Product catalogue. The data lives in products.json so the in-app admin panel
-// (src/admin/AdminPanel.tsx → api/products.ts) can edit it by committing to GitHub.
+// Product catalogue. The data lives in products.json so the manage page
+// (src/manage/ManagePage.tsx → api/products.ts) can edit it by committing to GitHub.
 import data from "./products.json";
 
 export type Product = {
@@ -17,18 +17,39 @@ export type Product = {
   tips: string;
   avoids: string;
   priority: string;
-  /** Ran out: hidden from routines, product list and chat; shown under "Acabados". */
+  /** Ran out: hidden from the product list and chat, and substituted in the routines. */
   finished: boolean;
+  /** Almost out: still used, flagged in the routines and on the manage page. */
+  runningLow?: boolean;
+  /**
+   * What takes over once finished: a product id, `null` to leave its steps out,
+   * or absent to use the best match for each routine (see substitution.ts).
+   */
+  replacedBy?: number | null;
 };
 
 export const ALL_PRODUCTS: Product[] = data as Product[];
 
-export const FINISHED_IDS = new Set(ALL_PRODUCTS.filter((p) => p.finished).map((p) => p.id));
+export const CATEGORY_ORDER = [
+  "Cleanser",
+  "Exfoliant",
+  "Peeling",
+  "Serum",
+  "Repair",
+  "Anti-Aging",
+  "Moisturizer",
+  "Mattifying Mist",
+];
 
-/** Drops steps that use a finished product and renumbers the rest. */
-export function withoutFinished<S extends { num: number; productId?: number | null }>(
-  steps: S[],
-  finished: Set<number> = FINISHED_IDS,
-): S[] {
-  return steps.filter((s) => s.productId == null || !finished.has(s.productId)).map((s, i): S => ({ ...s, num: i + 1 }));
+const categoryRank = (p: { category: string }) => CATEGORY_ORDER.indexOf(p.category) + 1 || 999;
+/** Sorts products by CATEGORY_ORDER; unknown categories go last. */
+export const byCategory = (a: Product, b: Product) => categoryRank(a) - categoryRank(b);
+
+/** Product name without the *emphasis* markers. */
+export const plainName = (p: { name: string }) => p.name.replace(/\*/g, "");
+
+const NO_IMAGE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1' height='1'/%3E";
+
+export function productImage(kind: "square" | "cropped", p: { image: string }): string {
+  return p.image ? `${import.meta.env.BASE_URL}products/${kind}/${p.image}` : NO_IMAGE;
 }
