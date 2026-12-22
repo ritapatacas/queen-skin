@@ -12,6 +12,8 @@ const MODEL = "gemini-3.8-flash";
 // can take 30s+ with the full catalogue prompt.
 const TIMEOUT_MS = 80_000;
 const PING_MS = 10_000;
+// TEMPORARY: set to true to test safespot alone. Revert to true afterwards.
+const GEMINI_ENABLED = false;
 
 type Msg = { role: "user" | "model"; parts: { text: string }[] };
 
@@ -87,7 +89,7 @@ export default async function handler(req: Request): Promise<Response> {
   const timer = setTimeout(() => Object.values(controllers).forEach((c) => c.abort()), TIMEOUT_MS);
 
   const attempts: Promise<{ provider: keyof typeof controllers; res: Response }>[] = [];
-  if (geminiKey) {
+  if (GEMINI_ENABLED && geminiKey) {
     attempts.push(
       callGemini(geminiKey, systemPrompt, contents, controllers.gemini.signal)
         .then((res) => ({ provider: "gemini" as const, res }))
