@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { compatibilityContext } from "./compatibility";
 
 const FONT_DISPLAY = "'Brandon Grotesque Bold', sans-serif";
 const FONT_LIGHT = "'Brandon Grotesque KIDS Light', sans-serif";
@@ -89,7 +90,15 @@ async function streamChat(
   return full;
 }
 
-export function SkinChat({ systemPrompt, compactPrompt }: { systemPrompt: string; compactPrompt: string }) {
+export function SkinChat({
+  systemPrompt,
+  compactPrompt,
+  products,
+}: {
+  systemPrompt: string;
+  compactPrompt: string;
+  products: { id: number; name: string }[];
+}) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
@@ -110,7 +119,8 @@ export function SkinChat({ systemPrompt, compactPrompt }: { systemPrompt: string
     setMessages([...history, { role: "model", text: "" }]);
     setBusy(true);
     try {
-      await streamChat(systemPrompt, compactPrompt, history, (full) =>
+      const extra = compatibilityContext(text, products);
+      await streamChat(extra ? `${systemPrompt}\n\n${extra}` : systemPrompt, extra ? `${compactPrompt}\n\n${extra}` : compactPrompt, history, (full) =>
         setMessages([...history, { role: "model", text: full }]),
       );
     } catch {

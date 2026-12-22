@@ -1905,7 +1905,11 @@ export default function App() {
         </div>
       )}
 
-      <SkinChat systemPrompt={chatSystemPrompt} compactPrompt={chatCompactPrompt} />
+      <SkinChat
+        systemPrompt={chatSystemPrompt}
+        compactPrompt={chatCompactPrompt}
+        products={products.map((p) => ({ id: p.id, name: p.name.replace(/\*/g, "") }))}
+      />
     </div>
   );
 }
