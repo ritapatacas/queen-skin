@@ -73,7 +73,7 @@ async function callSafespot(
 export default async function handler(req: Request): Promise<Response> {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
 
-  const { systemPrompt, contents } = await req.json();
+  const { systemPrompt, compactPrompt, contents } = await req.json();
   if (!Array.isArray(contents) || typeof systemPrompt !== "string") {
     return new Response("Bad request", { status: 400 });
   }
@@ -99,7 +99,7 @@ export default async function handler(req: Request): Promise<Response> {
   }
   if (safespotUrl && safespotKey) {
     attempts.push(
-      callSafespot(safespotUrl, safespotKey, systemPrompt, contents, controllers.safespot.signal)
+      callSafespot(safespotUrl, safespotKey, typeof compactPrompt === "string" ? compactPrompt : systemPrompt, contents, controllers.safespot.signal)
         .then((res) => ({ provider: "safespot" as const, res }))
         .catch((err) => {
           console.error("safespot failed", err);

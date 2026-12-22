@@ -789,10 +789,9 @@ export default function App() {
     </section>
   );
 
-  const chatSystemPrompt = useMemo(
-    () => buildSystemPrompt({ products, routines: ROUTINES, weekSchedule, objectives: OBJECTIVES }),
-    [],
-  );
+  const chatPromptData = { products, routines: ROUTINES, weekSchedule, objectives: OBJECTIVES };
+  const chatSystemPrompt = useMemo(() => buildSystemPrompt(chatPromptData), []);
+  const chatCompactPrompt = useMemo(() => buildSystemPrompt(chatPromptData, { compact: true }), []);
 
   return (
     <div style={{
@@ -1906,7 +1905,7 @@ export default function App() {
         </div>
       )}
 
-      <SkinChat systemPrompt={chatSystemPrompt} />
+      <SkinChat systemPrompt={chatSystemPrompt} compactPrompt={chatCompactPrompt} />
     </div>
   );
 }

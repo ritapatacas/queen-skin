@@ -38,13 +38,15 @@ export function buildSystemPrompt(data: {
   routines: RoutineLike[];
   weekSchedule: ScheduleLike[];
   objectives: ObjectiveLike[];
-}): string {
+}, opts: { compact?: boolean } = {}): string {
   const products = data.products
     .map(
       (p) =>
         `### ${p.name.replace(/\*/g, "")} (${p.brand}) — ${p.category} [${p.priority}]\n` +
         `Function: ${p.function}\nZones: ${p.faceZones.join(", ")}\nFrequency: ${p.frequency}\n` +
-        `Application: ${p.application}\nTips: ${p.tips}\nAvoid: ${p.avoids}`,
+        // compact mode (slow local model): drop the long how-to fields to cut the prompt ~40%
+        (opts.compact ? "" : `Application: ${p.application}\nTips: ${p.tips}\n`) +
+        `Avoid: ${p.avoids}`,
     )
     .join("\n\n");
 

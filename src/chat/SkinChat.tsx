@@ -40,6 +40,7 @@ function renderMarkdown(text: string): ReactNode[] {
 
 async function streamChat(
   systemPrompt: string,
+  compactPrompt: string,
   history: Msg[],
   onChunk: (fullText: string) => void,
 ): Promise<string> {
@@ -56,7 +57,7 @@ async function streamChat(
     : await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ systemPrompt, contents }),
+        body: JSON.stringify({ systemPrompt, compactPrompt, contents }),
       });
   if (!res.ok || !res.body) throw new Error(`chat error ${res.status}`);
 
@@ -88,7 +89,7 @@ async function streamChat(
   return full;
 }
 
-export function SkinChat({ systemPrompt }: { systemPrompt: string }) {
+export function SkinChat({ systemPrompt, compactPrompt }: { systemPrompt: string; compactPrompt: string }) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
@@ -109,7 +110,7 @@ export function SkinChat({ systemPrompt }: { systemPrompt: string }) {
     setMessages([...history, { role: "model", text: "" }]);
     setBusy(true);
     try {
-      await streamChat(systemPrompt, history, (full) =>
+      await streamChat(systemPrompt, compactPrompt, history, (full) =>
         setMessages([...history, { role: "model", text: full }]),
       );
     } catch {
