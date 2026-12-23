@@ -134,10 +134,10 @@
       "chin",
       "neck"
     ],
-    "frequency": "Morning — 2nd step after cleansing. Can also be used on recovery night (Thursday) or on nights with Collagen Specialist / Blooming Skin, where there are no exfoliating actives competing.",
+    "frequency": "Morning only — 2nd step after cleansing.",
     "application": "Apply to the entire face and neck. Wait 1 minute before the next step. Avoid the eye area. Not recommended on nights with Effaclar Sérum, Effaclar Lotion or Galénic Peeling — the buildup of actives on those nights adds no benefit and may cause sensitivity.",
     "applicationTime": "wait 1min",
-    "tips": "Niacinamide (B3) has no incompatibilities with collagens or peptides — it fits well on recovery nights. Also contains glycolic acid, so it counts as an exfoliant. Visible results after 4 weeks of consistent use.",
+    "tips": "Also contains glycolic acid, so it counts as an exfoliant — keep it out of recovery nights, which are meant to have none. Visible results after 4 weeks of consistent use.",
     "avoids": "Do not use in the same routine as Galénic Peeling, Effaclar Lotion or Effaclar Sérum.",
     "priority": "essencial",
     "finished": false,
@@ -401,11 +401,11 @@
       "chin",
       "neck"
     ],
-    "frequency": "Morning (replaces Hydrabio) · Recovery night (replaces Hydrabio) · Blackheads night if skin is not sensitized.",
+    "frequency": "Morning (replaces Hydrabio) · Recovery night (replaces Hydrabio).",
     "application": "Apply to the entire face and neck after serums. Wait 1 to 2 minutes before SPF50 in the morning. Do not use on irritated skin or after peeling — keep Hydrabio on those nights.",
     "applicationTime": "wait 1–2min",
-    "tips": "Vitamin C in the morning under SPF50 is one of the most effective combinations for spots and photoaging. Do not use on peeling night or on treatment night with Effaclar Sérum — combining with acids may irritate.",
-    "avoids": "Do not use on peeling night (Galénic). Not recommended on treatment night with Effaclar Sérum on sensitive skin. Do not use on irritated skin — replace with Hydrabio.",
+    "tips": "Vitamin C in the morning under SPF50 is one of the most effective combinations for spots and photoaging. Do not use on peeling, treatment or blackheads nights — combining with acids may irritate.",
+    "avoids": "Do not use on peeling night (Galénic). Not recommended with Effaclar Sérum or Effaclar Lotion on sensitive skin. Do not use on irritated skin — replace with Hydrabio.",
     "priority": "muito_util",
     "finished": false,
     "ingredients": {
@@ -433,7 +433,7 @@
       "chin",
       "neck"
     ],
-    "frequency": "Alternative moisturizer — best on peeling, irritated-skin or acid nights when the skin needs calm.",
+    "frequency": "Blackheads nights, after the acid lotion. Also the alternative moisturizer on peeling, irritated-skin or other acid nights.",
     "application": "Apply a thin layer to the entire face and neck. Wait 1 to 2 minutes before the next step.",
     "applicationTime": "wait 1–2min",
     "tips": "Fresh sorbet texture, very gentle. Good travel alternative to Hydrabio — the two are interchangeable.",
@@ -463,7 +463,7 @@
       "nose",
       "chin"
     ],
-    "frequency": "Alternative moisturizer for oily days, blackheads night or under makeup. Not on acid-heavy or irritated nights.",
+    "frequency": "Alternative moisturizer for oily days or under makeup. Not on acid-heavy or irritated nights.",
     "application": "Apply a thin layer to the entire face, focusing on the T-zone. Wait 1 to 2 minutes. Avoid the eye contour.",
     "applicationTime": "wait 1–2min",
     "tips": "No exfoliating acid in its ingredient list, but it has alcohol and essential oils that can irritate sensitive skin — keep it off nights with Effaclar Sérum, Effaclar Lotion or Galénic Peeling.",

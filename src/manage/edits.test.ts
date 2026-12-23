@@ -33,7 +33,7 @@ describe("routine count", () => {
     expect(routineCount(6, ALL_PRODUCTS)).toBe(9);
     expect(routineCount(20, ALL_PRODUCTS)).toBe(2);
     expect(routineCount(16, ALL_PRODUCTS)).toBe(0); // only an alternative
-    expect(routineCount(17, ALL_PRODUCTS)).toBe(0);
+    expect(routineCount(17, ALL_PRODUCTS)).toBe(1);
     expect(routineCount(999, ALL_PRODUCTS)).toBe(0);
   });
 
