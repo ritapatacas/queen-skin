@@ -15,7 +15,7 @@ export const canBePlaced = (id: number) => !BASE_ROUTINES.some((r) => r.steps.so
 
 const same = (a: Option, b: Option) => a.mode === b.mode && a.ref === b.ref;
 
-export function suggestionRequest(product: Product, all: Product[]) {
+export function suggestionRequest(product: Product, all: Product[], about = "") {
   const products = all.filter((p) => p.id !== product.id);
   const name = (id: number) => plainName(products.find((p) => p.id === id)!);
   const example = (id: number) => {
@@ -23,7 +23,7 @@ export function suggestionRequest(product: Product, all: Product[]) {
     return p ? [{ name: plainName(p), category: p.category, ...Object.fromEntries(TEXTS.map((k) => [k, p[k]])) }] : [];
   };
   return {
-    product: { brand: product.brand, name: plainName(product), inci: product.ingredients?.inci ?? "", actives: product.ingredients?.actives ?? [] },
+    product: { brand: product.brand, name: plainName(product), inci: product.ingredients?.inci ?? "", actives: product.ingredients?.actives ?? [], about },
     skin: SKIN_PROFILE.trim(),
     categories: CATEGORY_ORDER,
     zones: ZONES.map(([id]) => id),

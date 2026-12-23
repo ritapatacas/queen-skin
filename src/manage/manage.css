@@ -195,3 +195,6 @@ h3.mg-label { margin-top: 2rem; }
 .mg-placement { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px 26px; }
 .mg-placement select, .mg-placement input { flex: 1 1 200px; min-width: 0; min-height: 44px; padding: 0 12px; border: 0; background: rgba(0,0,0,0.22); color: inherit; font: inherit; font-size: 16px; }
 .mg-placement option { color: var(--text-primary); background: var(--white); }
+.mg-page-link { display: flex; align-items: flex-end; gap: 8px; }
+.mg-page-link .mg-line { flex: 1; }
+.mg-warn { margin-top: 8px; padding: 10px 14px; background: var(--white); color: var(--text-primary); font-size: 13px; line-height: 1.5; }

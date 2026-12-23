@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseProduct, parseSearch } from "../../api/lookup";
+import { cleanInci, parseBrandPage } from "../../api/_brandPage";
+import { parseProduct, parseSearch, publicUrl, sameBrand } from "../../api/lookup";
 import { ALL_PRODUCTS, type Product } from "../data/products";
 import { contentBox, cutOut, layouts } from "./photo";
 import { allowedPlacements, readSuggestion, suggestionRequest } from "./suggestion";
@@ -21,6 +22,37 @@ describe("inkeedecoder pages", () => {
     expect(parseProduct(page(ok))).toEqual({ name: "Pure Active", brand: "Garnier", inci: "Aqua/Water, Glycerin", image: ok });
     expect(parseProduct(page("https://evil.example/a.jpeg"))?.image).toBe("");
     expect(parseProduct("<html></html>")).toBeNull();
+  });
+});
+
+describe("brand pages", () => {
+  const url = "https://www.brand.com/p/cleanser";
+  const inci = "AQUA / WATER, GLYCERIN, SODIUM CHLORIDE, KAOLIN, 1,2-HEXANEDIOL, SALICYLIC ACID";
+  const page = (product: object, body = "") => `<script type="application/ld+json">${JSON.stringify({ "@graph": [{ "@type": "Product", ...product }] })}</script>${body}`;
+
+  it("reads the product, with the ingredients from its data", () => {
+    const html = page({ name: "Clean &amp; Go", brand: { name: "Brand" }, image: ["/a.png"], additionalProperty: [{ name: "Ingredients", value: `INGREDIENTS: ${inci}. (F.I.L. Z70013967/1).` }] });
+    expect(parseBrandPage(html, url)).toEqual({ name: "Clean & Go", brand: "Brand", inci, image: "https://www.brand.com/a.png", about: "" });
+  });
+
+  it("finds the ingredients in the text, not other lists", () => {
+    const body = `<ul><li>Face, Body, Hair, Water, Sun, Gifts, Sets</li></ul><h3>Ingredients</h3><p>${inci}. Our formulas may change, check the box, please.</p>`;
+    expect(parseBrandPage(page({ name: "X", brand: "B" }, body), url)?.inci).toBe(inci);
+    expect(cleanInci("Free of alcohol, oil, parfum, dyes, and soap, so it is gentle enough for every single day of the week")).toBe("");
+  });
+
+  it("refuses pages that are not a product", () => {
+    expect(parseBrandPage("<title>Just a moment...</title>", url)).toBeNull();
+  });
+
+  it("only opens public sites", () => {
+    expect(publicUrl(url)?.href).toBe(url);
+    for (const bad of ["http://brand.com", "https://localhost/a", "https://127.0.0.1", "https://2130706433", "https://[::1]/", "https://box.local", "https://a.ts.net", "https://brand.com:8443", "https://u:p@brand.com", "file:///etc/passwd", "x"]) expect(publicUrl(bad), bad).toBeNull();
+  });
+
+  it("keeps search results from the same brand", () => {
+    const results = [{ name: "Clarins Gentle Cleanser" }, { name: "Galénic Cleanser" }];
+    expect(sameBrand(results, "galenic gentle cleanser")).toEqual([results[1]]);
   });
 });
 

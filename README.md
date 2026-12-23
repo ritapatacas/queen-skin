@@ -13,7 +13,7 @@ Built with React 19 · TypeScript · Tailwind CSS v4 · Framer Motion · Vite
 - **Product detail** — application steps, timing, face zone diagram, tips, incompatibilities
 - **Direct links** — `/?p=night`, `morning`, `products` or `more`
 - **Manage products** (`/?p=management`) — mark products as out or back in stock, edit (swipe left on mobile) or add them; nothing is saved until "save". Finished products are substituted in every routine, checked against the compatibility rules (`src/data/substitution.ts`)
-- **Adding a product** — brand and name are looked up on inkeedecoder.com (`api/lookup.ts`): ingredients, and a photo to accept or replace. The app detects the actives (`src/data/ingredients.ts`) and works out which routine positions are safe (`src/data/placement.ts`); Gemini (`api/suggest.ts`) only fills in texts and picks among those positions
+- **Adding a product** — paste the product page from the brand’s site (`api/_brandPage.ts`), or type brand and name to look it up on inkeedecoder.com (`api/lookup.ts`): ingredients, and a photo to accept or replace. Without ingredients on the brand’s page, the search takes over. The app detects the actives (`src/data/ingredients.ts`) and works out which routine positions are safe (`src/data/placement.ts`); Gemini (`api/suggest.ts`) only fills in texts and picks among those positions
 - **15 products** across 8 categories from La Roche-Posay, Vichy, Bioderma, Galénic, Caudalie, CeraVe, Blooming Skin
 
 ## Development

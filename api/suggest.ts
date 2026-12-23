@@ -20,7 +20,7 @@ const str = { type: "STRING" };
 const list = (values: string[]) => ({ type: "STRING", enum: values });
 
 type Body = {
-  product: { brand: string; name: string; inci: string; actives: string[] };
+  product: { brand: string; name: string; inci: string; actives: string[]; about?: string };
   skin: string;
   categories: string[];
   zones: string[];
@@ -36,7 +36,7 @@ function prompt(b: Body): string {
 New product: ${b.product.brand} ${b.product.name}
 Ingredients (INCI): ${b.product.inci || "unknown"}
 Actives found: ${b.product.actives.join(", ") || "none"}
-
+${b.product.about ? `The brand's own description (marketing; use it for how to apply the product, not for its claims): ${JSON.stringify(b.product.about)}\n` : ""}
 Her skin:
 ${b.skin}
 
@@ -50,6 +50,7 @@ Rules:
 - Base every statement on the ingredient list and on what this kind of product is. Do not invent concentrations or claims; leave a text empty if you cannot tell.
 - placements: only routines where the product adds something for her skin, at most one position each, copied exactly from "allowed". An empty list is a good answer. Fewer steps are better.
 - "note" in a placement: under 10 words, or empty.
+- Do not criticise or rank her other products.
 - applicationTime looks like "wait 1min". function is one short sentence.`;
 }
 

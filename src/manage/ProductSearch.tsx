@@ -4,19 +4,21 @@ import { failureText, searchProduct } from "./api";
 
 const WAIT_MS = 900;
 
-export function ProductSearch({ text, ready, auto, picked, onPick }: {
+export function ProductSearch({ text, ready, auto, paused, picked, onPick }: {
   /** Brand and name as typed. */
   text: string;
   ready: boolean;
   /** Search without being asked. */
   auto: boolean;
+  /** Something else is being looked up. */
+  paused: boolean;
   /** Slug of the result in use; stops the automatic search. */
   picked: string;
   onPick: (slug: string) => void;
 }) {
   const [asked, setAsked] = useState("");
   const [state, setState] = useState<{ query: string; results: { slug: string; name: string }[]; note: string } | null>(null);
-  const query = ready && ((auto && !picked) || asked === text) ? text : "";
+  const query = ready && !paused && ((auto && !picked) || asked === text) ? text : "";
 
   useEffect(() => {
     if (!query) return;
@@ -35,7 +37,7 @@ export function ProductSearch({ text, ready, auto, picked, onPick }: {
   return (
     <div>
       <div className="mg-between">
-        <span className="mg-label">ingredients and photo · inkeedecoder.com</span>
+        <span className="mg-label">ingredients and photo{picked === "brand" ? " · from the brand’s page" : " · inkeedecoder.com"}</span>
         {ready && !searching && (!auto || picked || state?.note) && (
           <button type="button" className="mg-text-btn" onClick={() => { setState(null); setAsked(""); setTimeout(() => setAsked(text)); }}>search</button>
         )}

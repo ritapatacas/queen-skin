@@ -525,43 +525,44 @@
     "name": "*Salicylic* Cleanser",
     "brand": "Garnier",
     "category": "Cleanser",
-    "url": "",
+    "url": "https://www.garnier.co.uk/our-brands/skin-care/skin-active/salicylic-purifying-gentle-cleanser",
     "image": "garnier-salicylic-cleanser.png",
-    "function": "Cleanses and helps target blackheads and enlarged pores.",
+    "function": "Gentle purifying cleansing with salicylic acid, niacinamide and clay — excess oil, blackheads, enlarged pores.",
     "faceZones": [
       "forehead",
       "cheeks",
       "nose",
       "chin"
     ],
-    "frequency": "Once a day or a few times a week — first step of the routine.",
-    "application": "Massage gently onto wet face, avoiding the eye contour, then rinse thoroughly with water.",
+    "frequency": "Treatment and Blackheads nights — first step, as an alternative to the charcoal cleanser.",
+    "application": "Massage gently onto wet skin, avoiding the eye contour, then rinse thoroughly with water.",
     "applicationTime": "rinse off",
-    "tips": "Contains salicylic acid and niacinamide to help cleanse pores and balance combination skin.",
-    "avoids": "Avoid the eye contour. Do not combine with other exfoliating cleansers or acids in the same routine to prevent irritation.",
+    "tips": "Contains salicylic acid — keep the Blooming cleanser for peeling, recovery and irritated-skin nights.",
+    "avoids": "Do not use on irritated skin, on peeling night, or together with the charcoal cleanser.",
     "priority": "muito_util",
     "color": "var(--peeling-lavender)",
     "ingredients": {
       "actives": [
+        "salicylic-acid",
         "niacinamide",
         "hyaluronic-acid"
       ],
       "inci": "Aqua/Water, Glycerin, Sodium Methyl Cocoyl Taurate, Coco-Betaine, Sodium Cocoyl Isethionate, Sodium Chloride, Niacinamide, Glyceryl Stearate, PEG-100 Stearate, PPG-5-Ceteth-20, PEG-55 Propylene Glycol Oleate, Sodium Citrate, Sodium Hyaluronate, Sodium Hydroxide, 2-Oleamido-1,3-Octadecanediol, Kaolin, Coconut Acid, Propylene Glycol, Caprylyl Glycol, Citric Acid, Polyquaternium-53, Acrylates/C10-30 Alkyl Acrylate Crosspolymer, Sodium Benzoate, Salicylic Acid, Phenoxyethanol, Chlorphenesin",
-      "status": "web-complete",
-      "note": "Source: https://inkeedecoder.com/products/garnier-salicylic-cleanser"
+      "status": "verified",
+      "note": "Source: https://www.garnier.co.uk/our-brands/skin-care/skin-active/salicylic-purifying-gentle-cleanser (formula Z70013967/1, also sold as Hydrating Deep Cleanser). Salicylic acid is listed near the end, so probably a low dose; counted as an active because the product is named after it."
     },
     "placements": [
       {
         "routine": "Treatment|noite",
         "mode": "instead",
         "ref": 16,
-        "note": "Replaces harsh charcoal cleanser."
+        "note": "gentler formula"
       },
       {
         "routine": "Blackheads|noite",
         "mode": "instead",
         "ref": 16,
-        "note": "For pores."
+        "note": ""
       }
     ],
     "id": 20,

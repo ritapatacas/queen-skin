@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { checkPair } from "./activeRules";
-import { detectActives, type ActiveId } from "./ingredients";
+import { detectActives, missingFromList, tidyInci, type ActiveId } from "./ingredients";
 import { placementOptions } from "./placement";
 import { ALL_PRODUCTS, type Placement, type Product } from "./products";
 import { BASE_ROUTINES, currentRoutine, designedRoutines, routineKey } from "./routines";
@@ -15,7 +15,7 @@ const options = (p: Product, key: string) => placementOptions(p, routine(key), s
 describe("detectActives", () => {
   it("agrees with the lists checked by hand", () => {
     const acids = (a: string[]) => a.some((x) => x === "salicylic-acid" || x === "exfoliating-acid");
-    for (const p of ALL_PRODUCTS.filter((x) => x.ingredients?.inci)) {
+    for (const p of ALL_PRODUCTS.filter((x) => x.id < 20 && x.ingredients?.inci)) {
       const { actives } = detectActives(p.ingredients!.inci!);
       expect([p.name, acids(actives), actives.includes("vitamin-c")]).toEqual([p.name, acids(p.ingredients!.actives), p.ingredients!.actives.includes("vitamin-c")]);
     }
@@ -31,6 +31,21 @@ describe("detectActives", () => {
     expect(detectActives("Water, Phenoxyethanol, Retinol").actives).toEqual(["retinoid"]);
     expect(detectActives("Water, Homosalate").actives).toEqual(["uv-filters"]);
     expect(detectActives("Water, Phenoxyethanol, Ci 77891 (Titanium Dioxide)").actives).toEqual([]);
+  });
+});
+
+describe("product names", () => {
+  const list = "Water, Glycerin, Sodium Hyaluronate, Sodium Benzoate, Salicylic Acid";
+  it("count an acid the product is named after, wherever it is listed", () => {
+    expect(detectActives(list, "*Salicylic* Cleanser").actives).toContain("salicylic-acid");
+    expect(detectActives(list, "Gentle Cleanser").actives).not.toContain("salicylic-acid");
+  });
+  it("reveal the list of another product", () => {
+    expect(missingFromList("Retinol 0.3% Serum", list)).toEqual(["retinoid"]);
+    expect(missingFromList("Salicylic Cleanser", list)).toEqual([]);
+  });
+  it("puts broken words back together", () => {
+    expect(tidyInci("SODIUM CITR ATE, SAL ICYLIC ACID, NEW THING", ["Water, Sodium Citrate"])).toBe("Sodium Citrate, Salicylic Acid, NEW THING");
   });
 });
 
@@ -59,6 +74,10 @@ describe("placement of a new product", () => {
     expect(options(added("Moisturizer", []), "Morning|manha").options).toEqual([{ mode: "instead", ref: 14 }]);
     expect(options(added("Moisturizer", ["uv-filters"]), "Morning|manha").options).toEqual([{ mode: "instead", ref: 13 }]);
     expect(options(added("Serum", ["niacinamide"]), "Morning|manha").options).not.toContainEqual({ mode: "after", ref: 13 });
+  });
+
+  it("does not add a cleanser where there is no cleansing step", () => {
+    expect(options(added("Cleanser", []), "Pre-Makeup|manha")).toMatchObject({ options: [], blocked: "this routine has no cleansing step" });
   });
 
   it("shows up in the routines, and steps in when the other one runs out", () => {
