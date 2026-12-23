@@ -1,6 +1,6 @@
 // Pure helpers for the unsaved edits on the manage page.
 import { plainName, type Product } from "../data/products";
-import { BASE_ROUTINES } from "../data/routines";
+import { designedRoutines } from "../data/routines";
 import { changesFor } from "../data/substitution";
 
 export type Stock = "in" | "low" | "finished";
@@ -36,6 +36,7 @@ export function rebase(base: Product[], list: Product[], latest: Product[]): Pro
   const moved = changed.map((p): Product => ({
     ...p,
     id: newIds.get(p.id) ?? p.id,
+    ...(p.placements ? { placements: p.placements.map((x) => ({ ...x, ref: newIds.get(x.ref) ?? x.ref })) } : {}),
     ...(p.replacedBy != null ? { replacedBy: newIds.get(p.replacedBy) ?? p.replacedBy } : {}),
   }));
   const byId = new Map(moved.map((p) => [p.id, p]));
@@ -73,8 +74,8 @@ export function rebaseEdits(e: Edits, latest: Product[]): Edits {
 }
 
 /** How many routines are designed around this product, in stock or not. */
-export const routineCount = (id: number) =>
-  BASE_ROUTINES.filter((r) => r.steps.some((s) => s.productId === id)).length;
+export const routineCount = (id: number, products: Product[]) =>
+  designedRoutines(products).filter((r) => r.steps.some((s) => s.productId === id)).length;
 
 export const routinesLabel = (n: number) => `${n} ${n === 1 ? "routine" : "routines"}`;
 
@@ -82,7 +83,7 @@ export const routinesLabel = (n: number) => `${n} ${n === 1 ? "routine" : "routi
 export function outImpact(id: number, products: Product[]): { replaced: number; skipped: number } {
   const withIt = products.map((p) => (p.id === id ? withStock(p, "in") : p));
   const without = products.map((p) => (p.id === id && !p.finished ? withStock(p, "finished") : p));
-  const changes = changesFor(id, BASE_ROUTINES, withIt, without);
+  const changes = changesFor(id, designedRoutines(products), withIt, without);
   const replaced = changes.filter((c) => c.outcome.product).length;
   return { replaced, skipped: changes.length - replaced };
 }
@@ -92,7 +93,7 @@ export function describe(action: Action, products: Product[]): { title: string; 
   const p = products.find((x) => x.id === action.id);
   if (!p) return { title: "unsaved changes", sub: "not saved yet" };
   const name = shortName(p.name).toLowerCase();
-  if (action.kind === "add") return { title: `${name} is on the shelf`, sub: "not in any routine yet" };
+  if (action.kind === "add") return { title: `${name} is on the shelf`, sub: p.placements?.length ? `in ${routinesLabel(p.placements.length)}` : "not in any routine yet" };
   if (action.kind === "edit") return { title: `${name} updated`, sub: "not saved yet" };
   const { replaced, skipped } = outImpact(p.id, products);
   const used = replaced + skipped > 0;

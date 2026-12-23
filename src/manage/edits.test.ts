@@ -30,10 +30,10 @@ describe("manage edits", () => {
 
 describe("routine count", () => {
   it("counts routines, in stock or not", () => {
-    expect(routineCount(6)).toBe(9);
-    expect(routineCount(16)).toBe(2);
-    expect(routineCount(17)).toBe(0);
-    expect(routineCount(999)).toBe(0);
+    expect(routineCount(6, ALL_PRODUCTS)).toBe(9);
+    expect(routineCount(16, ALL_PRODUCTS)).toBe(2);
+    expect(routineCount(17, ALL_PRODUCTS)).toBe(0);
+    expect(routineCount(999, ALL_PRODUCTS)).toBe(0);
   });
 
   it("says what being out does to those routines", () => {
@@ -45,6 +45,14 @@ describe("routine count", () => {
     const out = stocked.map((p) => (p.id === 6 ? withStock(p, "finished") : p));
     expect(describeEdit({ kind: "out", id: 6 }, out)).toEqual({ title: "q10 is out", sub: "skipped in 9 routines" });
     expect(describeEdit({ kind: "back", id: 6 }, stocked).sub).toBe("back in 9 routines");
+  });
+});
+
+describe("product colour", () => {
+  it("is an edit, and survives a stock change", () => {
+    const coloured = { ...a, color: "var(--accent)" };
+    expect(changedProducts(base, [coloured, b, c]).map((p) => p.id)).toEqual([a.id]);
+    expect(withStock(withStock(coloured, "finished"), "in").color).toBe("var(--accent)");
   });
 });
 

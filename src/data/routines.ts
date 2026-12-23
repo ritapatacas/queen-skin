@@ -1,9 +1,11 @@
 // The routines as designed, plus the versions the app shows: finished products are
 // swapped for their substitutes (see substitution.ts).
+import { EXFOLIANTS } from "./activeRules";
+import type { ActiveId } from "./ingredients";
 import { ALL_PRODUCTS, plainName, type Product } from "./products";
 import { resolveRoutine } from "./substitution";
 
-export type RoutineStep = { num: number; name: string; productId?: number; note?: string };
+export type RoutineStep = { num: number; name: string; productId?: number; note?: string; alternatives?: number[] };
 
 export type Routine = {
   title: string;
@@ -15,11 +17,16 @@ export type Routine = {
   warning?: string;
   /** Product ids never used as a substitute here (same facts as `warning` and the step notes). */
   avoid?: number[];
+  /** The same for actives, so it also covers products added later. */
+  avoidActives?: ActiveId[];
 };
+
+const STRONG: ActiveId[] = [...EXFOLIANTS, "vitamin-c", "retinoid", "benzoyl-peroxide"];
 
 export const BASE_ROUTINES: Routine[] = [
   {
     title: "Morning",
+    avoidActives: ["retinoid"],
     color: "var(--morning)",
     textColor: "var(--white)",
     steps: [
@@ -50,6 +57,7 @@ export const BASE_ROUTINES: Routine[] = [
   },
   {
     title: "Recovery",
+    avoidActives: [...EXFOLIANTS, "retinoid", "benzoyl-peroxide"],
     avoid: [16],
     color: "var(--recovery)",
     textColor: "var(--white)",
@@ -64,6 +72,7 @@ export const BASE_ROUTINES: Routine[] = [
   },
   {
     title: "Peeling",
+    avoidActives: ["vitamin-c", "retinoid", "benzoyl-peroxide"],
     avoid: [2, 3, 4, 14, 16, 18],
     color: "var(--peeling)",
     textColor: "var(--white)",
@@ -99,6 +108,7 @@ export const BASE_ROUTINES: Routine[] = [
   },
   {
     title: "Pre-Makeup",
+    avoidActives: [...EXFOLIANTS, "retinoid", "benzoyl-peroxide"],
     color: "var(--blackheads)",
     textColor: "var(--white)",
     steps: [
@@ -114,6 +124,7 @@ export const BASE_ROUTINES: Routine[] = [
   },
   {
     title: "Irritated Skin",
+    avoidActives: STRONG,
     avoid: [2, 3, 4, 5, 14, 16, 18],
     color: "var(--peeling-lavender)",
     textColor: "var(--white)",
@@ -129,6 +140,7 @@ export const BASE_ROUTINES: Routine[] = [
   },
   {
     title: "Irritated Skin",
+    avoidActives: STRONG,
     avoid: [2, 3, 4, 5, 14, 16, 18],
     color: "var(--peeling-lavender)",
     textColor: "var(--white)",
@@ -143,6 +155,7 @@ export const BASE_ROUTINES: Routine[] = [
   },
   {
     title: "Acne Breakout",
+    avoidActives: STRONG,
     avoid: [4, 5, 14, 18],
     color: "var(--acne-breakout)",
     textColor: "var(--white)",
@@ -157,6 +170,7 @@ export const BASE_ROUTINES: Routine[] = [
   },
   {
     title: "Acne Breakout",
+    avoidActives: ["vitamin-c", "retinoid"],
     avoid: [4, 5, 14, 18],
     color: "var(--acne-breakout)",
     textColor: "var(--white)",
@@ -173,6 +187,31 @@ export const BASE_ROUTINES: Routine[] = [
     timeOfDay: "noite",
   },
 ];
+
+export const routineKey = (r: Routine) => `${r.title}|${r.timeOfDay}`;
+
+/** The routines above plus the products placed in them from the app (Product.placements). */
+export function designedRoutines(products: Product[]): Routine[] {
+  return BASE_ROUTINES.map((routine) => {
+    let steps = routine.steps;
+    for (const p of products) {
+      for (const place of p.placements ?? []) {
+        if (place.routine !== routineKey(routine)) continue;
+        const at = steps.findIndex((s) => s.productId === place.ref);
+        if (at < 0) continue;
+        if (place.mode === "after") {
+          steps = [...steps.slice(0, at + 1), { num: 0, name: plainName(p), productId: p.id, note: place.note }, ...steps.slice(at + 1)];
+        } else {
+          const step = steps[at];
+          // An alternative that ran out is not worth mentioning.
+          const note = p.finished ? step.note : [step.note, `alt: ${plainName(p)}${place.note ? ` — ${place.note}` : ""}`].filter(Boolean).join(" · ");
+          steps = steps.map((s, i) => (i === at ? { ...step, note, alternatives: [...(step.alternatives ?? []), p.id] } : s));
+        }
+      }
+    }
+    return steps === routine.steps ? routine : { ...routine, steps: steps.map((s, i) => ({ ...s, num: i + 1 })) };
+  });
+}
 
 /** How the step notes above refer to products they suggest as alternatives. */
 const NOTE_NAMES: Record<number, string> = {
@@ -201,7 +240,7 @@ export function currentRoutine(routine: Routine, products: Product[]): Routine {
   return { ...routine, steps: steps.map((s, i) => ({ ...s, num: i + 1 })) };
 }
 
-export const ROUTINES = BASE_ROUTINES.map((r) => currentRoutine(r, ALL_PRODUCTS));
+export const ROUTINES = designedRoutines(ALL_PRODUCTS).map((r) => currentRoutine(r, ALL_PRODUCTS));
 
 const BASE_WEEK = [
   { day: "Mon", routine: "Treatment", productIds: [3], label: "Effaclar Sérum", color: "var(--treatment)" },
@@ -217,7 +256,7 @@ const BASE_WEEK = [
 export function currentWeek(products: Product[]) {
   return BASE_WEEK.map(({ day, routine, productIds, label, color }) => {
     if (!products.some((p) => p.finished && productIds.includes(p.id))) return { day, routine, products: [label], color };
-    const base = BASE_ROUTINES.find((r) => r.title === routine)!;
+    const base = designedRoutines(products).find((r) => r.title === routine)!;
     const hit = resolveRoutine(base, products).find((o) => o.step.productId === productIds[0]);
     return { day, routine, products: hit?.product ? [plainName(hit.product)] : [], color };
   });

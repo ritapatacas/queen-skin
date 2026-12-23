@@ -2,7 +2,6 @@
 // The same pick can be right in one routine and wrong in another (vitamin C is fine
 // in the morning, not on acid nights), so every candidate is checked in context.
 import { checkPair } from "./activeRules";
-import { PRODUCT_INGREDIENTS } from "./ingredients";
 import type { Product } from "./products";
 import type { Routine, RoutineStep } from "./routines";
 
@@ -30,7 +29,7 @@ export function similarProducts(id: number, products: Product[]): Product[] {
   return group.filter((x) => x !== id).flatMap((x) => products.find((p) => p.id === x && !p.finished) ?? []);
 }
 
-export const ingredientsKnown = (id: number) => PRODUCT_INGREDIENTS[id] !== undefined;
+export const ingredientsKnown = (p: Product) => p.ingredients !== undefined;
 
 /** Follows replacedBy through products that have finished too. */
 function chosenFor(product: Product, products: Product[]): Product | null | undefined {
@@ -51,7 +50,8 @@ export function resolveRoutine(routine: Routine, products: Product[]): StepOutco
   const find = (id?: number) => products.find((p) => p.id === id);
   const inUse = new Set(routine.steps.flatMap((s) => (find(s.productId)?.finished === false ? [s.productId!] : [])));
   const fits = (p: Product) =>
-    !inUse.has(p.id) && !routine.avoid?.includes(p.id) && [...inUse].every((id) => checkPair(p.id, id).length === 0);
+    !inUse.has(p.id) && !routine.avoid?.includes(p.id) && !p.ingredients?.actives.some((a) => routine.avoidActives?.includes(a)) &&
+    [...inUse].every((id) => checkPair(p, find(id)!).length === 0);
 
   return routine.steps.map((step): StepOutcome => {
     const original = find(step.productId);
@@ -61,7 +61,8 @@ export function resolveRoutine(routine: Routine, products: Product[]): StepOutco
     if (chosen === null) return { step, product: null, result: "none" };
     if (chosen && inUse.has(chosen.id)) return { step, product: null, result: "covered" };
 
-    const product = [...(chosen ? [chosen] : []), ...similarProducts(original.id, products)].find(fits);
+    const alternatives = (step.alternatives ?? []).flatMap((id) => products.find((p) => p.id === id && !p.finished) ?? []);
+    const product = [...(chosen ? [chosen] : []), ...similarProducts(original.id, products), ...alternatives].find(fits);
     if (!product) return { step, product: null, result: "none" };
     inUse.add(product.id);
     return { step, product, result: "replaced" };

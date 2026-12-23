@@ -12,12 +12,19 @@
 .mg-header p { font-family: var(--display); font-size: 19px; line-height: 1.35; margin-top: 16px; }
 .mg-header p span { display: block; }
 
+.mg-skin { background: var(--primary); color: var(--white); padding: 24px 0; }
+.mg-skin h2 { font-family: var(--display); font-weight: normal; font-size: 28px; line-height: 1; letter-spacing: -0.01em; margin-bottom: 12px; }
+.mg-skin p { font-size: 14px; line-height: 1.6; }
+
 .mg-main { padding-top: 8px; padding-bottom: 104px; }
 .mg-filters { display: flex; gap: 10px; }
 .mg-filters button { background: none; min-height: 48px; padding: 0 8px 0 0; font-size: 13px; letter-spacing: 0.03em; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .mg-filters button:hover { color: var(--text-primary); }
 .mg-filters button[aria-pressed="true"] { font-weight: 600; color: var(--text-primary); }
 .mg-page .mg-add { width: 100%; min-height: 88px; padding: 0 16px; background: var(--treatment); color: var(--white); display: flex; align-items: center; justify-content: space-between; font-family: var(--display); font-size: 28px; letter-spacing: -0.01em; }
+.mg-page .mg-add-tile { width: 100%; aspect-ratio: 1; background: var(--accent); color: var(--white); display: grid; place-items: center; transition: background 0.18s; }
+.mg-page .mg-add-tile:hover { background: var(--treatment); }
+.mg-add-tile svg { width: 56px; height: 56px; }
 .mg-empty { margin: 24px 0; font-size: 14px; color: var(--text-note); }
 
 .mg-list { list-style: none; }
@@ -70,6 +77,13 @@
 .mg-page .mg-close { position: fixed; top: 20px; right: max(24px, calc(50vw - 320px)); z-index: 2; width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,0.2); backdrop-filter: blur(6px); font-size: 17px; }
 .mg-sheet-title { font-family: var(--display); font-weight: normal; font-size: clamp(2.3rem, 7.5vw, 4rem); line-height: 0.98; letter-spacing: -0.01em; text-transform: lowercase; margin: 0.3rem 0 1.75rem; overflow-wrap: break-word; }
 .mg-kicker { font-family: var(--light); font-weight: normal; font-size: 17px; margin-bottom: 16px; }
+.mg-colors { display: grid; grid-template-columns: repeat(6, 1fr); margin-bottom: 28px; }
+.mg-colors label { position: relative; aspect-ratio: 1; cursor: pointer; }
+.mg-colors input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.mg-colors label:hover { box-shadow: inset 0 0 0 2px rgba(255,255,255,0.5); }
+.mg-colors label:has(:checked) { box-shadow: inset 0 0 0 4px var(--white); }
+.mg-colors label:has(:focus-visible) { outline: 3px solid var(--white); outline-offset: 2px; z-index: 1; }
+@media (min-width: 768px) { .mg-colors { grid-template-columns: repeat(12, 1fr); } }
 .mg-label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 10px; }
 h3.mg-label { margin-top: 2rem; }
 .mg-form { display: flex; flex-direction: column; gap: 32px; }
@@ -159,3 +173,25 @@ h3.mg-label { margin-top: 2rem; }
 }
 @media (min-width: 480px) and (max-width: 767px) { .mg-name-cell h2 { font-size: clamp(27px, 6vw, 44px); } }
 @media (prefers-reduced-motion: reduce) { .mg-page * { transition: none !important; } }
+
+/* Looking a new product up */
+.mg-found-status { font-size: 13px; line-height: 1.5; }
+.mg-found-status:empty { display: none; }
+.mg-hint { font-size: 12px; line-height: 1.5; margin-top: 4px; }
+.mg-results { list-style: none; display: grid; gap: 3px; margin: 8px 0; }
+.mg-page .mg-results button { width: 100%; padding: 8px 14px; text-align: left; }
+.mg-offer { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-top: 16px; font-size: 13px; }
+.mg-offer > div { flex: 1 1 220px; }
+.mg-offer img { width: 150px; height: 150px; flex: none; }
+.mg-page .mg-offer .mg-btn:not(.ghost) { background: var(--white); color: var(--text-primary); }
+.mg-upload { display: inline-flex; align-items: center; cursor: pointer; position: relative; }
+.mg-upload input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+.mg-upload:focus-within { outline: 3px solid var(--white); outline-offset: 2px; }
+.mg-routines { list-style: none; }
+.mg-routines li { padding: 6px 0; border-top: 1px solid rgba(255,255,255,0.25); font-size: 14px; }
+.mg-routines label { display: flex; align-items: center; gap: 8px; min-height: 36px; }
+.mg-routines li:has(:disabled) label { opacity: 0.7; }
+.mg-routines input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--treatment); }
+.mg-placement { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px 26px; }
+.mg-placement select, .mg-placement input { flex: 1 1 200px; min-width: 0; min-height: 44px; padding: 0 12px; border: 0; background: rgba(0,0,0,0.22); color: inherit; font: inherit; font-size: 16px; }
+.mg-placement option { color: var(--text-primary); background: var(--white); }

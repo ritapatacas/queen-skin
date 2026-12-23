@@ -2,7 +2,7 @@
 // always knows exactly the products, routines and schedule shown in the UI.
 
 // Edit this to keep the bot's picture of your skin up to date.
-const SKIN_PROFILE = `
+export const SKIN_PROFILE = `
 - Combination skin, sensitive and easily irritated
 - Main concerns: sun spots, post-acne marks, blackheads, dilated pores (T-zone), occasional acne
 - Secondary concerns: aging prevention, eye contour

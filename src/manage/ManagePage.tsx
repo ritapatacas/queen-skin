@@ -6,11 +6,12 @@ import { RadialMenu, useRadialMenuItems } from "../components/RadialMenu";
 import { ALL_PRODUCTS, byCategory, plainName, productImage, type Product } from "../data/products";
 import { getProductColor, useIsMobile } from "../shared";
 import { failureText, fetchSaved, password, saveProducts, type Failure } from "./api";
-import { applyEdit, changedProducts, describe, rebaseEdits, startEdits, undoEdit, withStock, type Action } from "./edits";
+import { applyEdit, changedProducts, describe, rebaseEdits, routineCount, startEdits, undoEdit, withStock, type Action } from "./edits";
 import { FinishSheet } from "./FinishSheet";
 import { Plus } from "./icons";
 import { PasswordGate } from "./PasswordGate";
 import { ProductForm, type Details } from "./ProductForm";
+import type { Photo } from "./photo";
 import { ProductRow } from "./ProductRow";
 import { closeManage } from "./route";
 import "./manage.css";
@@ -26,7 +27,8 @@ type Panel =
 type Filter = "all" | "in" | "out";
 
 /** Based on the list the app loaded with, so marking a product never recolours the others. */
-function colorOf(id: number) {
+function colorOf({ id, color }: Product) {
+  if (color) return color;
   const loaded = ALL_PRODUCTS.find((p) => p.id === id);
   if (!loaded) return "var(--peeling-lavender)";
   return loaded.finished ? "var(--acne-breakout)" : getProductColor(loaded);
@@ -43,7 +45,7 @@ export function ManagePage() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ title: string; sub: string } | null>(null);
   const [scrollTo, setScrollTo] = useState<number | null>(null);
-  const files = useRef(new Map<string, File>());
+  const photos = useRef(new Map<string, Photo>());
   const [previews, setPreviews] = useState<Record<string, string>>({});
 
   const { base, list, past } = edits;
@@ -97,10 +99,10 @@ export function ManagePage() {
   const open = (panel: Panel) => setPanels((s) => [...s, panel]);
   const close = () => setPanels((s) => s.slice(0, -1));
 
-  function submitDetails(panel: Panel, details: Details, runningLow: boolean, file: File | null) {
-    if (file) {
-      files.current.set(details.image, file);
-      setPreviews((v) => ({ ...v, [details.image]: URL.createObjectURL(file) }));
+  function submitDetails(panel: Panel, details: Details, runningLow: boolean, photo: Photo | null) {
+    if (photo) {
+      photos.current.set(details.image, photo);
+      setPreviews((v) => ({ ...v, [details.image]: URL.createObjectURL(photo.cropped) }));
     }
     close();
     if (panel.kind === "edit") {
@@ -136,10 +138,10 @@ export function ManagePage() {
     const saved = await fetchSaved(pw);
     if ("failure" in saved) return fail(saved.failure);
     const next = rebaseEdits(edits, saved.products ?? base);
-    const failure = await saveProducts(pw, next.list, next.base, files.current);
+    const failure = await saveProducts(pw, next.list, next.base, photos.current);
     if (failure) return fail(failure);
 
-    files.current.clear();
+    photos.current.clear();
     setEdits(startEdits(next.list));
     setNotice({ title: "saved", sub: "live in the app in about a minute" });
     setBusy(false);
@@ -178,6 +180,14 @@ export function ManagePage() {
         </div>
       </header>
 
+      <section className="mg-skin" aria-labelledby="mg-skin-title">
+        <div className="mg-wrap">
+          <h2 id="mg-skin-title">my skin</h2>
+          <p>35y · normal skin · prone to acne</p>
+          <p>atrophic scars · enlarged pores · sunspots · black spots</p>
+        </div>
+      </section>
+
       {!unlocked ? (
         <main className="mg-wrap mg-main">
           <PasswordGate
@@ -196,13 +206,19 @@ export function ManagePage() {
               <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>{label} {n}</button>
             ))}
           </div>
-          <button type="button" className="mg-add" onClick={() => open({ kind: "add" })}>add product <Plus /></button>
+          {isMobile && <button type="button" className="mg-add" onClick={() => open({ kind: "add" })}>add product <Plus /></button>}
           <ul className="mg-list">
+            {!isMobile && (
+              <li>
+                <button type="button" className="mg-add-tile" title="add product" aria-label="Add product" onClick={() => open({ kind: "add" })}><Plus /></button>
+              </li>
+            )}
             {visible.map((p) => (
               <ProductRow
                 key={p.id}
                 product={p}
-                color={colorOf(p.id)}
+                uses={routineCount(p.id, list)}
+                color={colorOf(p)}
                 image={p.image ? imageOf(p) : undefined}
                 isMobile={isMobile}
                 onToggle={() => replace(withStock(p, p.finished ? "in" : "finished"), p.finished ? "back" : "out")}
@@ -245,7 +261,7 @@ export function ManagePage() {
               product={p}
               initialChoice={panel.pick ?? p.replacedBy}
               products={list}
-              color={colorOf(p.id)}
+              color={colorOf(p)}
               imageOf={imageOf}
               onConfirm={(choice) => { replace(withStock(p, "finished", choice), "out"); close(); }}
               onAddNew={() => open({ kind: "add", replacing: p.id })}
@@ -258,12 +274,13 @@ export function ManagePage() {
           <ProductForm
             key={depth}
             product={p ?? null}
+            products={list}
             category={replacing?.category}
-            color={p ? colorOf(p.id) : "var(--peeling-lavender)"}
+            color={p ? colorOf(p) : undefined}
             currentImage={p?.image ? imageOf(p) : undefined}
             replacement={p?.finished ? replacementText(p) : undefined}
             onChangeReplacement={p && (() => open({ kind: "replace", id: p.id }))}
-            onSubmit={(details, low, file) => submitDetails(panel, details, low, file)}
+            onSubmit={(details, low, photo) => submitDetails(panel, details, low, photo)}
             onClose={close}
           />
         );

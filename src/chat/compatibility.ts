@@ -4,9 +4,10 @@
 // system prompt only when the message names at least one product.
 
 import { checkPair } from "../data/activeRules";
-import { PRODUCT_INGREDIENTS } from "../data/ingredients";
+import { parseName } from "../manage/edits";
+import type { Product } from "../data/products";
 
-type ProductRef = { id: number; name: string };
+type ProductRef = Pick<Product, "id" | "name" | "ingredients">;
 
 // Lower-case fragments people are likely to type for each product id.
 const ALIASES: Record<number, string[]> = {
@@ -30,9 +31,15 @@ const ALIASES: Record<number, string[]> = {
   13: ["spf", "cerave", "lotion am", "protetor solar"],
 };
 
+/** For products added in the app: the full name, and the words shown large. */
+function aliasesOf(p: ProductRef): string[] {
+  const big = parseName(p.name).filter((w) => w.big).map((w) => w.text).join(" ");
+  return [p.name.replace(/\*/g, ""), big].map((s) => s.toLowerCase()).filter((s) => s.length > 2);
+}
+
 function mentioned(text: string, products: ProductRef[]): ProductRef[] {
   const t = text.toLowerCase();
-  return products.filter((p) => (ALIASES[p.id] ?? []).some((a) => t.includes(a)));
+  return products.filter((p) => (ALIASES[p.id] ?? aliasesOf(p)).some((a) => t.includes(a)));
 }
 
 /** Returns "" when the message names no known product. */
@@ -42,13 +49,13 @@ export function compatibilityContext(userText: string, products: ProductRef[]): 
 
   const lines: string[] = [];
   for (const p of hits) {
-    const info = PRODUCT_INGREDIENTS[p.id];
-    const actives = info?.actives.length ? info.actives.join(", ") : "no relevant actives";
+    const info = p.ingredients;
+    const actives = info?.actives.length ? info.actives.join(", ") : info ? "no relevant actives" : "unknown";
     lines.push(`### ${p.name} — actives: ${actives} (data: ${info?.status ?? "unknown"})`);
 
     const conflicts = products
       .filter((o) => o.id !== p.id)
-      .map((o) => ({ o, c: checkPair(p.id, o.id) }))
+      .map((o) => ({ o, c: checkPair(p, o) }))
       .filter((x) => x.c.length > 0);
     if (conflicts.length === 0) {
       lines.push("Conflicts with her other products: none known.");
@@ -62,7 +69,7 @@ export function compatibilityContext(userText: string, products: ProductRef[]): 
     lines.push("### Direct answer for the products she named together");
     for (let i = 0; i < hits.length; i++) {
       for (let j = i + 1; j < hits.length; j++) {
-        const c = checkPair(hits[i].id, hits[j].id);
+        const c = checkPair(hits[i], hits[j]);
         lines.push(
           `- ${hits[i].name} + ${hits[j].name}: ` + (c.length ? `CONFLICT — ${c[0].reason}` : "no known conflict"),
         );

@@ -44,6 +44,12 @@ function computeCellColors(
       out[i] = baseColor(imageProductId, i);
       continue;
     }
+    // A colour chosen by hand is never swapped.
+    const chosen = products.find((p) => p.id === occupancy[i])?.color;
+    if (chosen) {
+      out[i] = chosen;
+      continue;
+    }
     const neighbors: string[] = [];
     const left = i % cols !== 0 ? i - 1 : -1;
     const top = i - cols;
@@ -680,8 +686,7 @@ export default function App() {
               wordBreak: "break-word",
             }}
           >
-             34y · normal skin · prone to acne<br />
-             atrophic scars · enlarged pores · sunspots · black spots
+             the right goop for a goofy queen
            </p>
          </div>
          <div style={{

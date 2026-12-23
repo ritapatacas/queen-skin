@@ -1,4 +1,5 @@
 import type { Product } from "../data/products";
+import type { Photo } from "./photo";
 
 export type Failure = "unauthorized" | "conflict" | "offline" | { message: string };
 const PW_KEY = "queen-skin-admin-pw";
@@ -9,8 +10,8 @@ export const password = {
   clear: () => localStorage.removeItem(PW_KEY),
 };
 
-async function call(pw: string, init: RequestInit = {}): Promise<{ data: { ok?: boolean; error?: string; products?: Product[] | null } } | { failure: Failure }> {
-  const res = await fetch("/api/products", {
+async function call<T>(path: string, pw: string, init: RequestInit = {}): Promise<{ data: T } | { failure: Failure }> {
+  const res = await fetch(path, {
     ...init,
     headers: { "Content-Type": "application/json", "x-admin-password": pw },
   }).catch(() => null);
@@ -23,13 +24,24 @@ async function call(pw: string, init: RequestInit = {}): Promise<{ data: { ok?: 
   return data?.ok ? { data } : { failure: "offline" };
 }
 
+export type Found = { name: string; brand: string; inci: string; url: string; /** Data URL, or "" without a photo. */ image: string };
+
+/** Products on inkeedecoder.com matching a brand and name. */
+export const searchProduct = (q: string, signal?: AbortSignal) =>
+  call<{ results: { slug: string; name: string }[] }>(`/api/lookup?${new URLSearchParams({ q })}`, password.get(), { signal });
+
+export const fetchProduct = (slug: string) => call<Found>(`/api/lookup?${new URLSearchParams({ slug })}`, password.get());
+
+export const askSuggestion = (body: unknown) =>
+  call<{ suggestion: unknown }>("/api/suggest", password.get(), { method: "POST", body: JSON.stringify(body) });
+
 /** Checks the password and returns the saved list (null if the server cannot read it). */
 export async function fetchSaved(pw: string): Promise<{ products: Product[] | null } | { failure: Failure }> {
-  const res = await call(pw);
+  const res = await call<{ products?: Product[] | null }>("/api/products", pw);
   return "failure" in res ? res : { products: res.data.products ?? null };
 }
 
-function toBase64(file: File): Promise<string> {
+function toBase64(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const r = new FileReader();
     r.onload = () => resolve(String(r.result).split(",")[1]);
@@ -38,10 +50,10 @@ function toBase64(file: File): Promise<string> {
   });
 }
 
-export async function saveProducts(pw: string, products: Product[], base: Product[], files: Map<string, File>): Promise<Failure | null> {
-  const wanted = [...files].filter(([name]) => products.some((p) => p.image === name));
-  const images = await Promise.all(wanted.map(async ([name, file]) => ({ name, base64: await toBase64(file) })));
-  const res = await call(pw, { method: "POST", body: JSON.stringify({ products, base, images }) });
+export async function saveProducts(pw: string, products: Product[], base: Product[], photos: Map<string, Photo>): Promise<Failure | null> {
+  const wanted = [...photos].filter(([name]) => products.some((p) => p.image === name));
+  const images = await Promise.all(wanted.map(async ([name, p]) => ({ name, square: await toBase64(p.square), cropped: await toBase64(p.cropped) })));
+  const res = await call("/api/products", pw, { method: "POST", body: JSON.stringify({ products, base, images }) });
   return "failure" in res ? res.failure : null;
 }
 
