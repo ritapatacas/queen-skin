@@ -1,6 +1,6 @@
 # Queen Skin
 
-Personalized skincare routine reference app. **Live:** https://ritapatacas.github.io/queen-skin
+Personalized skincare routine reference app. **Live:** https://queenskin.vercel.app
 
 Built with React 19 · TypeScript · Tailwind CSS v4 · Framer Motion · Vite
 
@@ -23,8 +23,9 @@ pnpm install
 pnpm dev
 pnpm test        # Vitest
 pnpm build       # → dist/
-pnpm deploy      # build + push to gh-pages
 ```
+
+Vercel deploys every push to `main`.
 
 `pnpm dev` has no `/api`, so looking up and saving products only work on Vercel (env vars: `ADMIN_PASSWORD`, `GITHUB_TOKEN`, `GEMINI_API_KEY`).
 
