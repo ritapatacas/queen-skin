@@ -41,6 +41,10 @@ describe("brand pages", () => {
     expect(cleanInci("Free of alcohol, oil, parfum, dyes, and soap, so it is gentle enough for every single day of the week")).toBe("");
   });
 
+  it("drops the precautions printed after the list", () => {
+    expect(cleanInci("AQUA / WATER, GLYCERIN, NIACINAMIDE, XANTHAN GUM, PARFUM / FRAGRANCE Precauções de utilização Evitar o contacto com os olhos")).toBe("AQUA / WATER, GLYCERIN, NIACINAMIDE, XANTHAN GUM, PARFUM / FRAGRANCE");
+  });
+
   it("refuses pages that are not a product", () => {
     expect(parseBrandPage("<title>Just a moment...</title>", url)).toBeNull();
   });

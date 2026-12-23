@@ -10,7 +10,7 @@ import type { Routine, RoutineStep } from "./routines";
  * SPF is filed under "Moisturizer", and "Repair" mixes a face spray with spot care.
  */
 const SAME_JOB: number[][] = [
-  [15, 16], // cleansers
+  [15, 20, 16], // cleansers
   [7, 17, 14, 18], // moisturizers, gentlest first
   [10, 11], // collagen
   [19, 9], // spot care
@@ -49,9 +49,13 @@ function chosenFor(product: Product, products: Product[]): Product | null | unde
 export function resolveRoutine(routine: Routine, products: Product[]): StepOutcome[] {
   const find = (id?: number) => products.find((p) => p.id === id);
   const inUse = new Set(routine.steps.flatMap((s) => (find(s.productId)?.finished === false ? [s.productId!] : [])));
-  const fits = (p: Product) =>
+  /** An alternative approved for the step may clash where the product it replaces already did. */
+  const fits = (p: Product, accepted?: Product) =>
     !inUse.has(p.id) && !routine.avoid?.includes(p.id) && !p.ingredients?.actives.some((a) => routine.avoidActives?.includes(a)) &&
-    [...inUse].every((id) => checkPair(p, find(id)!).length === 0);
+    [...inUse].every((id) => {
+      const other = find(id)!;
+      return checkPair(p, other).length === 0 || (accepted !== undefined && checkPair(accepted, other).length > 0);
+    });
 
   return routine.steps.map((step): StepOutcome => {
     const original = find(step.productId);
@@ -62,7 +66,8 @@ export function resolveRoutine(routine: Routine, products: Product[]): StepOutco
     if (chosen && inUse.has(chosen.id)) return { step, product: null, result: "covered" };
 
     const alternatives = (step.alternatives ?? []).flatMap((id) => products.find((p) => p.id === id && !p.finished) ?? []);
-    const product = [...(chosen ? [chosen] : []), ...similarProducts(original.id, products), ...alternatives].find(fits);
+    const product = [...(chosen ? [chosen] : []), ...alternatives, ...similarProducts(original.id, products)]
+      .find((p) => fits(p, step.alternatives?.includes(p.id) ? original : undefined));
     if (!product) return { step, product: null, result: "none" };
     inUse.add(product.id);
     return { step, product, result: "replaced" };
