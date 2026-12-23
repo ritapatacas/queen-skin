@@ -5,9 +5,15 @@ import { json, passwordOk } from "./_auth.js";
 
 export const config = { runtime: "edge" };
 
-const MODEL = "gemini-3.8-flash";
+// Tried in turn until one answers: Gemini is often overloaded (503) for one model or a moment.
+const MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.6-flash"];
 // Edge functions must start answering within 25 s.
-const TIMEOUT_MS = 22_000;
+const TOTAL_MS = 22_000;
+const ATTEMPT_MS = 9_000;
+/** Not worth starting another attempt with less time than this. */
+const MIN_ATTEMPT_MS = 2_500;
+const PAUSE_MS = 400;
+const MAX_ATTEMPTS = 6;
 const MAX_BODY = 40_000;
 
 const str = { type: "STRING" };
@@ -47,6 +53,35 @@ Rules:
 - applicationTime looks like "wait 1min". function is one short sentence.`;
 }
 
+/** An error that trying the same model again will not fix, e.g. a bad key or a retired model. */
+class PermanentError extends Error {}
+
+async function ask(model: string, timeout: number, key: string, contents: string, schema: unknown): Promise<unknown> {
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+    body: JSON.stringify({
+      contents: [{ role: "user", parts: [{ text: contents }] }],
+      generationConfig: {
+        responseMimeType: "application/json",
+        responseSchema: schema,
+        temperature: 0.2,
+        // The default level is too slow for the time limit.
+        thinkingConfig: { thinkingLevel: "low" },
+      },
+    }),
+    signal: AbortSignal.timeout(timeout),
+  });
+  if (!res.ok) {
+    const message = `gemini ${res.status} ${(await res.text()).slice(0, 300)}`;
+    const permanent = res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429;
+    throw permanent ? new PermanentError(message) : new Error(message);
+  }
+  const data = await res.json();
+  const parts = (data.candidates?.[0]?.content?.parts ?? []) as { text?: string; thought?: boolean }[];
+  return JSON.parse(parts.filter((p) => !p.thought).map((p) => p.text ?? "").join(""));
+}
+
 export default async function handler(req: Request): Promise<Response> {
   if (!(await passwordOk(req.headers.get("x-admin-password")))) return json({ error: "unauthorized" }, 401);
   if (req.method !== "POST") return json({ error: "method not allowed" }, 405);
@@ -83,22 +118,18 @@ export default async function handler(req: Request): Promise<Response> {
     return json({ error: "invalid request" }, 400);
   }
 
-  try {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: contents }] }],
-        generationConfig: { responseMimeType: "application/json", responseSchema: schema, temperature: 0.2 },
-      }),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-    if (!res.ok) throw new Error(`gemini ${res.status} ${(await res.text()).slice(0, 300)}`);
-    const data = await res.json();
-    const parts = (data.candidates?.[0]?.content?.parts ?? []) as { text?: string; thought?: boolean }[];
-    return json({ ok: true, suggestion: JSON.parse(parts.filter((p) => !p.thought).map((p) => p.text ?? "").join("")) });
-  } catch (err) {
-    console.error("suggest failed", err);
-    return json({ error: "no suggestion this time" }, 502);
+  const deadline = Date.now() + TOTAL_MS;
+  const queue = [...MODELS];
+  for (let i = 0; i < MAX_ATTEMPTS && queue.length && deadline - Date.now() > MIN_ATTEMPT_MS; i++) {
+    const model = queue.shift()!;
+    try {
+      const suggestion = await ask(model, Math.min(ATTEMPT_MS, deadline - Date.now()), key, contents, schema);
+      return json({ ok: true, suggestion });
+    } catch (err) {
+      console.error(`suggest failed (${model})`, err);
+      if (!(err instanceof PermanentError)) queue.push(model);
+      await new Promise((r) => setTimeout(r, PAUSE_MS));
+    }
   }
+  return json({ error: "no suggestion this time" }, 502);
 }
