@@ -1,7 +1,7 @@
 // Asked when a product is finished: what takes its place, and what that does to each routine.
 import { useState } from "react";
 import { plainName, type Product } from "../data/products";
-import { BASE_ROUTINES } from "../data/routines";
+import { designedRoutines } from "../data/routines";
 import { changesFor, ingredientsKnown, similarProducts } from "../data/substitution";
 import { withStock } from "./edits";
 import { Sheet } from "./Sheet";
@@ -26,7 +26,7 @@ export function FinishSheet({ product, initialChoice, products, color, imageOf, 
   // Compare against the routines as if this product were still in stock.
   const now = products.map((p) => (p.id === product.id ? withStock(p, "in") : p));
   const after = (c: Choice) => products.map((p) => (p.id === product.id ? withStock(p, "finished", c) : p));
-  const changes = changesFor(product.id, BASE_ROUTINES, now, after(choice));
+  const changes = changesFor(product.id, designedRoutines(products), now, after(choice));
 
   const similar = similarProducts(product.id, products);
   const others = products
@@ -34,7 +34,7 @@ export function FinishSheet({ product, initialChoice, products, color, imageOf, 
     .sort((a, b) => Number(b.category === product.category) - Number(a.category === product.category));
   // With known equivalents, the rest of the category is noise (SPF is a "Moisturizer" too);
   // only add products the app knows nothing about, i.e. newly added ones.
-  const sameCategory = others.filter((p) => p.category === product.category && (!similar.length || !ingredientsKnown(p.id)));
+  const sameCategory = others.filter((p) => p.category === product.category && (!similar.length || !ingredientsKnown(p)));
   const picked = typeof choice === "number" ? products.find((p) => p.id === choice) : undefined;
   const shown = [...similar, ...(showAll ? others : sameCategory)];
   if (picked && !shown.includes(picked)) shown.push(picked);
@@ -89,7 +89,7 @@ export function FinishSheet({ product, initialChoice, products, color, imageOf, 
               </li>
             ))}
           </ul>
-          {picked && !ingredientsKnown(picked.id) && (
+          {picked && !ingredientsKnown(picked) && (
             <p className="mg-notice">
               <i className="fa-solid fa-triangle-exclamation" aria-hidden /> The app doesn’t know the ingredients of {plainName(picked)}, so it can’t check for clashes. Look at the label before using it on acid nights.
             </p>

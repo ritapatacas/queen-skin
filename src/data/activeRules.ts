@@ -1,10 +1,11 @@
-// Compatibility rules, applied to the products in ingredients.ts.
+// Compatibility rules, applied to the ingredients in products.json.
 //
 // Two layers: (1) family rules between active ingredients, (2) explicit product
 // pairs the user already wrote down as `avoids` in App.tsx — those are
 // authoritative for her skin and are checked first.
 
-import { PRODUCT_INGREDIENTS, type ActiveId } from "./ingredients";
+import type { ActiveId } from "./ingredients";
+import type { Product } from "./products";
 
 export type Conflict = { reason: string; source: "product-note" | "active-rule" };
 
@@ -31,16 +32,22 @@ const PRODUCT_PAIR_RULES: { ids: [number, number]; reason: string }[] = [
   { ids: [19, 9], reason: "Pimple Patch and Effaclar A.I.: not together on the same spot." },
 ];
 
-const EXFOLIANTS: ActiveId[] = ["salicylic-acid", "exfoliating-acid"];
+export const EXFOLIANTS: ActiveId[] = ["salicylic-acid", "exfoliating-acid"];
 
 /** Generic family rules, used for products without an explicit pair note. */
 const ACTIVE_RULES: { a: ActiveId[]; b: ActiveId[]; reason: string }[] = [
   { a: EXFOLIANTS, b: EXFOLIANTS, reason: "Two exfoliating acids in the same routine can irritate (she reacts badly to stacking them)." },
   { a: ["vitamin-c"], b: EXFOLIANTS, reason: "Vitamin C with exfoliating acids is avoided in her routine (irritation risk)." },
+  { a: ["retinoid"], b: EXFOLIANTS, reason: "A retinoid with exfoliating acids is too irritating for sensitive skin." },
+  { a: ["retinoid"], b: ["retinoid"], reason: "Two retinoids in the same routine can irritate." },
+  { a: ["benzoyl-peroxide"], b: ["retinoid", "vitamin-c", ...EXFOLIANTS], reason: "Benzoyl peroxide dries the skin and is kept apart from acids, retinoids and vitamin C." },
 ];
 
+type Ref = Pick<Product, "id" | "ingredients">;
+
 /** Returns why two products should not share a routine; empty array = nothing known against it. */
-export function checkPair(idA: number, idB: number): Conflict[] {
+export function checkPair(a: Ref, b: Ref): Conflict[] {
+  const idA = a.id, idB = b.id;
   if (idA === idB) return [];
   const out: Conflict[] = [];
 
@@ -50,8 +57,8 @@ export function checkPair(idA: number, idB: number): Conflict[] {
     }
   }
 
-  const A = PRODUCT_INGREDIENTS[idA]?.actives ?? [];
-  const B = PRODUCT_INGREDIENTS[idB]?.actives ?? [];
+  const A = a.ingredients?.actives ?? [];
+  const B = b.ingredients?.actives ?? [];
   for (const r of ACTIVE_RULES) {
     const hit = (A.some((x) => r.a.includes(x)) && B.some((x) => r.b.includes(x))) ||
       (B.some((x) => r.a.includes(x)) && A.some((x) => r.b.includes(x)));

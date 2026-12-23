@@ -1,17 +1,17 @@
 // One product. Mobile: a row that uncovers "edit" when dragged left.
 // Desktop: a square photo that shows its name and actions on hover or focus.
-import { useRef, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
+import { useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
 import { plainName, type Product } from "../data/products";
-import { parseName, routineCount, routinesLabel } from "./edits";
+import { parseName, routinesLabel } from "./edits";
 import { Bottle, Pencil } from "./icons";
 
 const START_PX = 8;
 const OPEN_PX = 72;
-/** Jars whose cropped photo fills its frame; shown smaller to match the bottles. */
-const WIDE_PHOTOS = [5, 10];
 
-export function ProductRow({ product, color, image, isMobile, onToggle, onEdit }: {
+export function ProductRow({ product, uses, color, image, isMobile, onToggle, onEdit }: {
   product: Product;
+  /** Number of routines with this product. */
+  uses: number;
   color: string;
   image?: string;
   isMobile: boolean;
@@ -20,9 +20,10 @@ export function ProductRow({ product, color, image, isMobile, onToggle, onEdit }
 }) {
   const drag = useRef<{ x: number; y: number; dx: number; on: boolean } | null>(null);
   const dragged = useRef(false);
+  // Jars: their cropped photo fills its frame, so it is shown smaller to match the bottles.
+  const [wide, setWide] = useState(false);
   const out = product.finished;
   const name = plainName(product);
-  const uses = routineCount(product.id);
 
   function down(e: PointerEvent) {
     dragged.current = false;
@@ -90,7 +91,7 @@ export function ProductRow({ product, color, image, isMobile, onToggle, onEdit }
       <div className="mg-slide" onPointerDown={down} onPointerMove={move} onPointerUp={end} onPointerCancel={(e) => end(e, true)} onClickCapture={swallowClick}>
         <div className="mg-photo-cell">
           {image ? (
-            <img src={image} alt="" draggable={false} loading="lazy" className={WIDE_PHOTOS.includes(product.id) ? "wide" : undefined} />
+            <img src={image} alt="" draggable={false} loading="lazy" onLoad={(e) => setWide(e.currentTarget.naturalWidth > e.currentTarget.naturalHeight)} className={wide ? "wide" : undefined} />
           ) : (
             <span>no photo yet</span>
           )}

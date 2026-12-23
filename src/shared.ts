@@ -7,7 +7,12 @@ export const products = ALL_PRODUCTS.filter((p) => !p.finished).sort(byCategory)
 
 export const cardColors = ["var(--morning)", "var(--recovery)", "var(--peeling-lavender)", "var(--treatment)", "var(--blackheads)", "var(--pre-makeup)", "var(--irritated)", "var(--acne)", "var(--accent)", "var(--peeling)", "var(--acne-breakout)"];
 
+/** Colours that can be chosen for a product. */
+export const productColors = [...cardColors, "var(--shadow-grey)"];
+
 export function getProductColor(product: { id: number }) {
+  const chosen = ALL_PRODUCTS.find((p) => p.id === product.id)?.color;
+  if (chosen) return chosen;
   if (product.id === 10) return "var(--shadow-grey)";
   const index = products.findIndex(p => p.id === product.id);
   return cardColors[index % cardColors.length];
