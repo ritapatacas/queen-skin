@@ -1,9 +1,9 @@
 // Add or edit a product. Nothing is saved here: the result goes back to the list.
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { ACTIVES, detectActives, type ProductIngredients } from "../data/ingredients";
+import { ACTIVES, detectActives, missingFromList, tidyInci, type ProductIngredients } from "../data/ingredients";
 import { CATEGORY_ORDER, imageFileName, plainName, type Placement, type Product } from "../data/products";
 import { productColors } from "../shared";
-import { askSuggestion, failureText, fetchProduct } from "./api";
+import { askSuggestion, failureText, fetchPage, fetchProduct } from "./api";
 import { formatName, parseName } from "./edits";
 import { makePhoto, type Photo } from "./photo";
 import { ProductSearch } from "./ProductSearch";
@@ -32,6 +32,7 @@ const COLOR_NAMES: Record<string, string> = {
   morning: "sage green", recovery: "teal", "peeling-lavender": "lavender", treatment: "navy", blackheads: "slate",
   "pre-makeup": "terracotta", irritated: "rose", acne: "coral", accent: "blue", peeling: "orange", "acne-breakout": "mauve", "shadow-grey": "black",
 };
+const activeLabel = (a: string) => ACTIVES.find(([x]) => x === a)?.[1] ?? a;
 const colorName = (c: string) => COLOR_NAMES[c.slice(6, -1)] ?? c;
 
 export function ProductForm({ product, products, category, color, currentImage, replacement, onChangeReplacement, onSubmit, onClose }: {
@@ -57,6 +58,9 @@ export function ProductForm({ product, products, category, color, currentImage, 
   const [offer, setOffer] = useState<Photo | null>(null);
   const [lookup, setLookup] = useState<{ text: string; busy?: boolean }>({ text: "" });
   const [picked, setPicked] = useState("");
+  /** The brand's page had no ingredients: search for them even when editing. */
+  const [searchNow, setSearchNow] = useState(false);
+  const about = useRef("");
   const [imageError, setImageError] = useState("");
   const [error, setError] = useState("");
 
@@ -98,9 +102,10 @@ export function ProductForm({ product, products, category, color, currentImage, 
 
   const ingredients = d.ingredients;
   function setInci(inci: string) {
-    set({ ingredients: inci.trim() ? { actives: detectActives(inci).actives, inci, status: "web-partial", note: "Typed in the app." } : undefined });
+    set({ ingredients: inci.trim() ? { actives: detectActives(inci, name).actives, inci, status: "web-partial", note: "Typed in the app." } : undefined });
   }
-  const trace = ingredients?.inci ? detectActives(ingredients.inci).trace : [];
+  const trace = ingredients?.inci ? detectActives(ingredients.inci, name).trace : [];
+  const missing = ingredients?.inci ? missingFromList(name, ingredients.inci) : [];
 
   /** Bumped by each new pick, so a slow answer about another product is dropped. */
   const run = useRef(0);
@@ -109,7 +114,9 @@ export function ProductForm({ product, products, category, color, currentImage, 
   async function takeFound(slug: string) {
     const mine = ++run.current;
     setPicked(slug);
-    setOffer(null);
+    // A good photo from the brand's own page is kept.
+    const keep = searchNow && offer?.clean;
+    if (!keep) setOffer(null);
     setLookup({ text: "reading the ingredients…", busy: true });
     const res = await fetchProduct(slug);
     if (run.current !== mine) return;
@@ -117,11 +124,11 @@ export function ProductForm({ product, products, category, color, currentImage, 
     const { inci, url, image } = res.data;
     let next = d;
     if (inci) {
-      const found: ProductIngredients = { actives: detectActives(inci).actives, inci, status: "web-complete", note: `Source: ${url}` };
+      const found: ProductIngredients = { actives: detectActives(inci, name).actives, inci, status: "web-complete", note: `Source: ${url}` };
       next = { ...d, ingredients: found };
       setD((v) => ({ ...v, ingredients: found }));
     }
-    if (image) {
+    if (image && !keep) {
       const made = await fetch(image).then((r) => r.blob()).then(makePhoto).catch(() => null);
       if (run.current !== mine) return;
       setOffer(made);
@@ -130,9 +137,44 @@ export function ProductForm({ product, products, category, color, currentImage, 
     await suggest(next, mine);
   }
 
-  async function suggest(details: Details, mine = ++run.current) {
+  async function readPage(address: string) {
+    const mine = ++run.current;
+    setOffer(null);
+    setPicked("");
+    setSearchNow(false);
+    setLookup({ text: "reading the brand’s page…", busy: true });
+    const res = await fetchPage(address);
+    if (run.current !== mine) return;
+    if ("failure" in res) {
+      setSearchNow(true);
+      return setLookup({ text: res.failure === "unauthorized" ? failureText(res.failure) : "That page couldn’t be read. Searching by brand and name instead." });
+    }
+    const page = res.data;
+    about.current = page.about ?? "";
+    const newName = name.trim() || page.name;
+    if (!name.trim()) setName(page.name);
+    const next: Details = { ...d, url: page.url, brand: d.brand.trim() || page.brand };
+    if (page.inci) {
+      const inci = tidyInci(page.inci, products.flatMap((p) => p.ingredients?.inci ?? []));
+      next.ingredients = { actives: detectActives(inci, newName).actives, inci, status: "verified", note: `Source: ${page.url}` };
+      setPicked("brand");
+    }
+    setD((v) => ({ ...v, url: next.url, brand: v.brand.trim() || next.brand, ingredients: next.ingredients }));
+    if (page.image) {
+      const made = await fetch(page.image).then((r) => r.blob()).then(makePhoto).catch(() => null);
+      if (run.current !== mine) return;
+      setOffer(made);
+    }
+    if (!page.inci) {
+      setSearchNow(true);
+      return setLookup({ text: "The brand’s page doesn’t list the ingredients. Pick the product below to get them." });
+    }
+    await suggest(next, mine, newName);
+  }
+
+  async function suggest(details: Details, mine = ++run.current, called = name) {
     setLookup({ text: "working out how to use it…", busy: true });
-    const res = await askSuggestion(suggestionRequest(asProduct(details), products));
+    const res = await askSuggestion(suggestionRequest({ ...asProduct(details), name: called }, products, about.current));
     if (run.current !== mine) return;
     if ("failure" in res) return setLookup({ text: "No suggestions this time. You can fill in the rest yourself, or try again." });
     const { placements, ...fields } = readSuggestion(res.data.suggestion);
@@ -178,6 +220,14 @@ export function ProductForm({ product, products, category, color, currentImage, 
               </label>
             ))}
           </div>
+          <div className="mg-page-link">
+            <label className="mg-line">
+              <span>product page on the brand’s site (optional, the surest way to get the right one)</span>
+              <input type="url" value={d.url} placeholder="https://" onChange={(e) => set({ url: e.target.value })}
+                onPaste={(e) => { const link = e.clipboardData.getData("text").trim(); if (/^https:\/\/\S+$/.test(link)) { e.preventDefault(); set({ url: link }); readPage(link); } }} />
+            </label>
+            {/^https:\/\/\S+\.\S+/.test(d.url) && !lookup.busy && <button type="button" className="mg-text-btn" onClick={() => readPage(d.url.trim())}>read page</button>}
+          </div>
           <label className="mg-line">
             <span>brand</span>
             <input value={d.brand} placeholder="e.g. Bioderma" required onChange={(e) => set({ brand: e.target.value })} />
@@ -199,8 +249,9 @@ export function ProductForm({ product, products, category, color, currentImage, 
         </div>
 
         <div className="mg-box mg-found">
-          <ProductSearch text={`${d.brand.trim()} ${name.trim()}`.trim()} ready={!!d.brand.trim() && name.trim().length > 2} auto={!product} picked={picked} onPick={takeFound} />
+          <ProductSearch text={`${d.brand.trim()} ${name.trim()}`.trim()} ready={!!d.brand.trim() && name.trim().length > 2} auto={!product || searchNow} paused={!!lookup.busy} picked={picked} onPick={takeFound} />
           <p role="status" className="mg-found-status">{lookup.text}</p>
+          {missing.length > 0 && <p role="alert" className="mg-warn">The name mentions {missing.map(activeLabel).join(" and ")}, but the ingredient list doesn’t have it. This may be another product.</p>}
           {offer && (
             <div className="mg-offer">
               <img src={offerUrl} alt="Photo found online" style={{ background: tileColor }} />
@@ -248,7 +299,7 @@ export function ProductForm({ product, products, category, color, currentImage, 
         </div>
 
         <details>
-          <summary>ingredients{ingredients ? ` · ${ingredients.actives.length ? ingredients.actives.map((a) => ACTIVES.find(([x]) => x === a)?.[1] ?? a).join(", ") : "no strong actives"}` : " · unknown"}</summary>
+          <summary>ingredients{ingredients ? ` · ${ingredients.actives.length ? ingredients.actives.map(activeLabel).join(", ") : "no strong actives"}` : " · unknown"}</summary>
           <label className="mg-line">
             <span>INCI list</span>
             <textarea rows={3} value={ingredients?.inci ?? ""} placeholder="found automatically, or paste it from the box" onChange={(e) => setInci(e.target.value)} />
@@ -270,10 +321,6 @@ export function ProductForm({ product, products, category, color, currentImage, 
               <textarea rows={1} value={d[k]} onChange={(e) => set({ [k]: e.target.value })} />
             </label>
           ))}
-          <label className="mg-line">
-            <span>product link</span>
-            <input type="url" value={d.url} placeholder="https://" onChange={(e) => set({ url: e.target.value })} />
-          </label>
         </details>
 
         <div>

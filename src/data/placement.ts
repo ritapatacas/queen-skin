@@ -53,7 +53,8 @@ export function placementOptions(product: Product, routine: Routine, products: P
   }
 
   const taken = single(product) && outcomes.some(({ step }) => { const p = designed(step.productId); return p && job(p) === job(product); });
-  if (!taken) {
+  if (!taken && job(product) === "Cleanser") clash ||= "this routine has no cleansing step";
+  else if (!taken) {
     const problem = clashes();
     if (problem) clash ||= problem;
     // Nothing goes on after SPF.

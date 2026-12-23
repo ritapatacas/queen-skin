@@ -53,14 +53,40 @@ const UV_FILTER = /^(butyl methoxydibenzoylmethane|avobenzone|octocrylene|homosa
 /** Splits an INCI list; commas inside a name ("1,2-Hexanediol") are kept. */
 export const splitInci = (inci: string) => inci.split(/,(?!\d)|[;\n]/).map((s) => s.trim()).filter(Boolean);
 
-/** `trace`: acids found too far down the list to act as exfoliants. */
-export function detectActives(inci: string): { actives: ActiveId[]; trace: string[] } {
+/** What a product name can promise. */
+const PROMISES: [RegExp, ActiveId[]][] = [
+  [/salicyl|\bbha\b/, ["salicylic-acid"]],
+  [/glycolic|lactic|mandelic|\baha\b|\bpha\b|\blha\b/, ["exfoliating-acid"]],
+  [/retin(ol|al)|retinoid/, ["retinoid"]],
+  [/benzoyl/, ["benzoyl-peroxide"]],
+  [/vitamin[ae]? ?c\b/, ["vitamin-c"]],
+  [/niacinamid/, ["niacinamide"]],
+  [/hyaluron/, ["hyaluronic-acid"]],
+  [/\bq10\b/, ["coenzyme-q10"]],
+  [/\bspf ?\d/, ["uv-filters"]],
+];
+
+const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f\u200b*]/g, "").toLowerCase();
+const promisedBy = (name: string) => PROMISES.flatMap(([re, ids]) => (re.test(plain(name)) ? ids : []));
+
+/** Actives in the name that the list does not have: probably the list of another product. */
+export function missingFromList(name: string, inci: string): ActiveId[] {
+  const { actives } = detectActives(inci, name);
+  return promisedBy(name).filter((id) => !actives.includes(id));
+}
+
+/**
+ * `trace`: acids found too far down the list to act as exfoliants. An acid the product is
+ * named after always counts, so clashes are checked on the safe side.
+ */
+export function detectActives(inci: string, productName = ""): { actives: ActiveId[]; trace: string[] } {
   const found = new Set<ActiveId>();
   const trace: string[] = [];
+  const promised = promisedBy(productName);
   let lowDose = false;
   splitInci(inci).forEach((original, i) => {
-    const name = original.normalize("NFD").replace(/[\u0300-\u036f\u200b]/g, "").toLowerCase();
-    const strong = (id: ActiveId) => (lowDose ? trace.push(original) : found.add(id));
+    const name = plain(original);
+    const strong = (id: ActiveId) => (lowDose && !promised.includes(id) ? trace.push(original) : found.add(id));
     // LHA works well below 1% and is never a preservative, so its position does not matter.
     if (/^capryloyl salicylic acid\b/.test(name)) found.add("exfoliating-acid");
     else if (/^(salicylic acid|betaine salicylate)\b/.test(name)) strong("salicylic-acid");
@@ -78,4 +104,13 @@ export function detectActives(inci: string): { actives: ActiveId[]; trace: strin
     if (LOW_DOSE.test(name)) lowDose = true;
   });
   return { actives: ACTIVES.map(([id]) => id).filter((id) => found.has(id)), trace };
+}
+
+const ACTIVE_NAMES = "Salicylic Acid, Capryloyl Salicylic Acid, Glycolic Acid, Lactic Acid, Mandelic Acid, Lactobionic Acid, Gluconolactone, Retinol, Retinal, Retinyl Palmitate, Benzoyl Peroxide, Ascorbic Acid, Ascorbyl Glucoside, Niacinamide, Sodium Hyaluronate, Panthenol";
+
+/** Brand sites sometimes break words ("SODIUM CITR ATE"); known names put them back together. */
+export function tidyInci(inci: string, known: string[]): string {
+  const key = (s: string) => plain(s).replace(/[^a-z0-9]/g, "");
+  const names = new Map([...known, ACTIVE_NAMES].flatMap(splitInci).map((n) => [key(n), n]));
+  return splitInci(inci).map((n) => names.get(key(n)) ?? n).join(", ");
 }

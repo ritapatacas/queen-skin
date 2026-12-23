@@ -24,13 +24,16 @@ async function call<T>(path: string, pw: string, init: RequestInit = {}): Promis
   return data?.ok ? { data } : { failure: "offline" };
 }
 
-export type Found = { name: string; brand: string; inci: string; url: string; /** Data URL, or "" without a photo. */ image: string };
+export type Found = { name: string; brand: string; inci: string; url: string; /** Data URL, or "" without a photo. */ image: string; /** What the brand says about it. */ about?: string };
 
 /** Products on inkeedecoder.com matching a brand and name. */
 export const searchProduct = (q: string, signal?: AbortSignal) =>
   call<{ results: { slug: string; name: string }[] }>(`/api/lookup?${new URLSearchParams({ q })}`, password.get(), { signal });
 
 export const fetchProduct = (slug: string) => call<Found>(`/api/lookup?${new URLSearchParams({ slug })}`, password.get());
+
+/** Reads the product's page on the brand's own site. */
+export const fetchPage = (url: string) => call<Found>(`/api/lookup?${new URLSearchParams({ url })}`, password.get());
 
 export const askSuggestion = (body: unknown) =>
   call<{ suggestion: unknown }>("/api/suggest", password.get(), { method: "POST", body: JSON.stringify(body) });
