@@ -1,4 +1,4 @@
-/* Manage page: one full-width colour block per product, like the rest of the app. */
+/* Manage page: one colour block per product; rows on mobile, a gallery of squares on desktop. */
 .mg-page { --display: 'Brandon Grotesque Bold', sans-serif; --light: 'Brandon Grotesque KIDS Light', sans-serif; min-height: 100dvh; background: var(--bg-secondary); }
 .mg-wrap { max-width: 1008px; margin: 0 auto; padding: 0 24px; width: 100%; }
 .mg-page button { cursor: pointer; border: 0; border-radius: 0; color: inherit; touch-action: manipulation; }
@@ -23,7 +23,7 @@
 .mg-list { list-style: none; }
 .mg-item { position: relative; overflow: hidden; background: var(--row); color: var(--white); transition: background 0.25s, color 0.25s; }
 .mg-item.out { background: var(--bg-secondary); color: var(--text-note); }
-.mg-slide { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: inherit; }
+.mg-slide { position: relative; display: grid; background: inherit; }
 .mg-item.out .mg-slide { box-shadow: inset 0 0 0 1px var(--border-stroke); }
 .mg-slide > div { aspect-ratio: 1; min-width: 0; }
 .mg-photo-cell { position: relative; background: rgba(255,255,255,0.12); display: grid; place-items: center; font-size: 13px; }
@@ -31,25 +31,26 @@
 .mg-photo-cell img { position: absolute; inset: 8%; width: 84%; height: 84%; object-fit: contain; transition: opacity 0.25s; }
 .mg-photo-cell img.wide { inset: 17%; width: 66%; height: 66%; }
 .mg-item.out img { filter: grayscale(1); opacity: 0.65; }
-.mg-name-cell { padding: 24px; display: flex; flex-direction: column; justify-content: space-between; }
-.mg-name-cell h2 { margin-top: auto; font-family: var(--display); font-weight: normal; font-size: clamp(32px, 4.8vw, 48px); line-height: 1.02; letter-spacing: -0.01em; text-transform: lowercase; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.19em; }
+.mg-name-cell { padding: 16px; display: flex; flex-direction: column; justify-content: space-between; }
+.mg-name-cell h2 { margin-top: auto; font-family: var(--display); font-weight: normal; font-size: 32px; line-height: 1.02; letter-spacing: -0.01em; text-transform: lowercase; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.19em; }
 .mg-name-cell h2 span { font-size: 0.7em; max-width: 100%; overflow-wrap: break-word; }
 .mg-name-cell h2 .big { font-size: 1em; }
 .mg-item.out h2 span { text-decoration: line-through; }
-.mg-actions-cell { padding: 24px; background: rgba(0,0,0,0.14); display: flex; flex-direction: column; justify-content: space-between; }
-.mg-actions-cell > div { display: flex; justify-content: flex-end; gap: 12px; }
+
+.mg-name-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
+.mg-tile-actions { display: flex; flex: none; }
 
 .mg-chips { display: flex; flex-wrap: wrap; gap: 4px; align-items: flex-start; }
-.mg-chip { padding: 4px 8px; background: rgba(0,0,0,0.3); color: var(--white); font-size: 13px; font-weight: 600; line-height: 1.4; }
+.mg-chip { padding: 4px 8px; background: rgba(0,0,0,0.3); color: var(--white); font-size: 11px; font-weight: 600; line-height: 1.4; }
 .mg-chip.low { background: #F3C98B; color: var(--text-primary); }
 .mg-item.out .mg-chip { background: var(--text-note); }
-.mg-page .mg-mark { width: 56px; height: 56px; flex: none; border-radius: 50%; background: var(--white); color: var(--text-primary); display: grid; place-items: center; }
-.mg-mark svg { width: 26px; height: 26px; }
+.mg-page .mg-mark { width: 44px; height: 44px; flex: none; border-radius: 50%; background: var(--white); color: var(--text-primary); display: grid; place-items: center; }
+.mg-mark svg { width: 20px; height: 20px; }
 .mg-item.out .mg-mark { background: var(--primary); color: var(--white); }
 .mg-mark:hover { box-shadow: 0 0 0 4px rgba(255,255,255,0.35); }
-.mg-edit { width: 56px; height: 56px; background: none; display: grid; place-items: center; }
+.mg-edit { width: 44px; height: 44px; background: none; display: grid; place-items: center; }
 .mg-edit:hover { background: rgba(0,0,0,0.2); }
-.mg-edit svg { width: 24px; height: 24px; }
+.mg-edit svg { width: 20px; height: 20px; }
 .mg-page .mg-under { position: absolute; inset: 0 0 0 50%; background: rgba(0,0,0,0.28); color: var(--white); display: grid; place-content: center; justify-items: center; gap: 10px; font-family: var(--display); font-size: 22px; }
 .mg-item.out .mg-under { background: var(--text-note); }
 .mg-under svg { width: 28px; height: 28px; }
@@ -136,16 +137,25 @@ h3.mg-label { margin-top: 2rem; }
 .mg-link-title { display: block; font-family: 'Brandon Grotesque Bold', sans-serif; font-size: 1.9rem; line-height: 1; }
 .mg-link-sub { display: block; font-size: 0.8rem; margin-top: 0.4rem; color: rgba(255,255,255,0.85); }
 
+@media (min-width: 768px) {
+  .mg-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+  .mg-slide > div { grid-area: 1 / 1; }
+  .mg-name-cell { position: relative; opacity: 0; transition: opacity 0.18s; }
+  .mg-item:is(:hover, :has(:focus-visible)) .mg-name-cell { opacity: 1; }
+  .mg-item:is(:hover, :has(:focus-visible)) img { opacity: 0.18; }
+  .mg-item:is(:hover, :has(:focus-visible)) .mg-photo-cell > span { visibility: hidden; }
+}
+/* No hover on tablets: names and actions stay visible. */
+@media (min-width: 768px) and (hover: none) {
+  .mg-name-cell { opacity: 1; }
+  .mg-page .mg-item img { opacity: 0.3; }
+}
 @media (max-width: 767px) {
   .mg-slide { grid-template-columns: repeat(2, minmax(0, 1fr)); user-select: none; -webkit-user-select: none; transition: transform 0.22s ease-out; }
   .mg-slide, .mg-page .mg-slide button { touch-action: pan-y; }
   .mg-item:has(.mg-under:focus) .mg-slide { transform: translateX(-50%); }
   .mg-name-cell { padding: 12px; }
   .mg-name-cell h2 { font-size: clamp(20px, 6.9vw, 27px); }
-  .mg-name-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
-  .mg-chip { font-size: 11px; }
-  .mg-page .mg-mark { width: 44px; height: 44px; }
-  .mg-mark svg { width: 20px; height: 20px; }
 }
 @media (min-width: 480px) and (max-width: 767px) { .mg-name-cell h2 { font-size: clamp(27px, 6vw, 44px); } }
 @media (prefers-reduced-motion: reduce) { .mg-page * { transition: none !important; } }

@@ -1,4 +1,5 @@
-// One product in the list. On mobile, dragging it left uncovers "edit".
+// One product. Mobile: a row that uncovers "edit" when dragged left.
+// Desktop: a square photo that shows its name and actions on hover or focus.
 import { useRef, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
 import { plainName, type Product } from "../data/products";
 import { parseName, routineCount, routinesLabel } from "./edits";
@@ -95,15 +96,12 @@ export function ProductRow({ product, color, image, isMobile, onToggle, onEdit }
           )}
         </div>
         <div className="mg-name-cell">
-          {isMobile && <div className="mg-name-top">{chips}{mark}</div>}
+          <div className="mg-name-top">
+            {chips}
+            {isMobile ? mark : <div className="mg-tile-actions">{edit("mg-edit")}{mark}</div>}
+          </div>
           <h2>{parseName(product.name).map((w, i) => <span key={i} className={w.big ? "big" : undefined}>{w.text}{" "}</span>)}</h2>
         </div>
-        {!isMobile && (
-          <div className="mg-actions-cell">
-            {chips}
-            <div>{edit("mg-edit")}{mark}</div>
-          </div>
-        )}
       </div>
     </li>
   );
