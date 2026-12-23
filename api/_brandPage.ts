@@ -34,6 +34,7 @@ export function cleanInci(raw: string): string {
   const inci = raw
     .replace(/^.*?\b(ingredients?|ingr[ée]dients?|ingredientes|ingredienti|inhaltsstoffe|inci)\b\s*(\([^)]*\))?\s*[:\-–]?\s*/i, "")
     .replace(/\(?\s*(F\.?I\.?L\.?|code)\s[A-Z0-9/ .-]+\)?.*$/i, "")
+    .replace(/\s+(precau[çc][õo]es|precautions?|precauciones|warnings?|advert[êe]ncias?)\b.*$/i, "")
     .replace(/\.\s+[A-ZÀ-Ý][a-zà-ÿ]+ [a-zà-ÿ].*$/, "")
     .replace(/[\s.;,]+$/, "");
   const names = inci.split(/,(?!\d)/);

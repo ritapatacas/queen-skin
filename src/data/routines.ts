@@ -45,7 +45,7 @@ export const BASE_ROUTINES: Routine[] = [
     color: "var(--treatment)",
     textColor: "var(--white)",
     steps: [
-      { num: 1, name: "Pure Active Charcoal Cleanser", productId: 16, note: "or Blooming cleanser · double cleanse if wearing makeup" },
+      { num: 1, name: "Salicylic Cleanser", productId: 20, note: "or Blooming cleanser · alt: charcoal cleanser — now and then, it also scrubs · double cleanse if wearing makeup", alternatives: [16] },
       { num: 2, name: "Pimple Patch", productId: 19, note: "optional — on dry skin over active pimples; the serum can then be applied normally around it" },
       { num: 3, name: "Effaclar Sérum Ultra Concentré", productId: 3, note: "forehead, nose, chin, cheeks" },
       { num: 4, name: "Q10", productId: 6, note: "only on the orbital bone" },
@@ -73,7 +73,7 @@ export const BASE_ROUTINES: Routine[] = [
   {
     title: "Peeling",
     avoidActives: ["vitamin-c", "retinoid", "benzoyl-peroxide"],
-    avoid: [2, 3, 4, 14, 16, 18],
+    avoid: [2, 3, 4, 14, 16, 18, 20],
     color: "var(--peeling)",
     textColor: "var(--white)",
     steps: [
@@ -83,7 +83,7 @@ export const BASE_ROUTINES: Routine[] = [
       { num: 4, name: "Q10", productId: 6, note: "can apply — no conflict" },
       { num: 5, name: "Cicaplast B5 Spray", productId: 8, note: "soothing post-peeling" },
       { num: 6, name: "Hydrabio Gel-Crème", productId: 7, note: "best post-peeling · alt: Vinosource Sorbet only — no Vinergetic or Vinopure" },
-      { num: 7, name: "Effaclar A.I.", productId: 9, note: "optional" },
+      { num: 7, name: "Effaclar A.I.", productId: 9, note: "optional — only on pimples the peeling didn't touch" },
     ],
     warning: "Avoid: Effaclar Sérum · Effaclar Lotion · Liftactiv B3 Serum",
     timeOfDay: "noite",
@@ -94,7 +94,7 @@ export const BASE_ROUTINES: Routine[] = [
     color: "var(--blackheads)",
     textColor: "var(--white)",
     steps: [
-      { num: 1, name: "Pure Active Charcoal Cleanser", productId: 16, note: "or Blooming cleanser" },
+      { num: 1, name: "Salicylic Cleanser", productId: 20, note: "or Blooming cleanser · alt: charcoal cleanser — now and then, it also scrubs", alternatives: [16] },
       { num: 2, name: "Pimple Patch", productId: 19, note: "optional — seal active pimples so the lotion can be applied normally around them" },
       { num: 3, name: "Effaclar Astringent Lotion", productId: 4, note: "nose, chin, cheeks" },
       { num: 4, name: "Liftactiv B3 Serum", productId: 2, note: "optional" },
@@ -218,6 +218,7 @@ const NOTE_NAMES: Record<number, string> = {
   7: "Hydrabio",
   11: "Re-Lift",
   15: "Blooming cleanser",
+  16: "charcoal cleanser",
   17: "Vinosource",
   18: "Vinopure",
 };

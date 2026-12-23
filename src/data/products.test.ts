@@ -40,12 +40,21 @@ describe("substitution", () => {
     expect(ids("Treatment", next)).not.toContain(14);
   });
 
+  it("prefers the approved alternative, even where its acid clashes as the original's did", () => {
+    for (const title of ["Treatment", "Blackheads"]) {
+      expect(ids(title, stocked)[0]).toBe(20);
+      for (const chosen of [undefined, 16]) expect(ids(title, finish({ 20: chosen }))[0]).toBe(16);
+      expect(ids(title, finish({ 20: undefined, 16: undefined }))[0]).toBe(15);
+    }
+    for (const title of ["Peeling", "Recovery"]) expect(ids(title, finish({ 15: 20 }))).not.toContain(20);
+  });
+
   it("never swaps SPF for a plain moisturizer", () => {
     expect(ids("Morning", finish({ 13: undefined }), "manha")).toEqual([15, 2, 8, 6, 14]);
   });
 
   it("leaves the step out when asked, or when the pick is already in the routine", () => {
-    expect(ids("Treatment", finish({ 7: null }))).toEqual([16, 19, 3, 6, 9]);
+    expect(ids("Treatment", finish({ 7: null }))).toEqual([20, 19, 3, 6, 9]);
     const covered = resolveRoutine(routine("Recovery"), finish({ 10: 2 })).find((o) => o.step.productId === 10);
     expect(covered?.result).toBe("covered");
   });

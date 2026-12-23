@@ -15,7 +15,8 @@ const options = (p: Product, key: string) => placementOptions(p, routine(key), s
 describe("detectActives", () => {
   it("agrees with the lists checked by hand", () => {
     const acids = (a: string[]) => a.some((x) => x === "salicylic-acid" || x === "exfoliating-acid");
-    for (const p of ALL_PRODUCTS.filter((x) => x.id < 20 && x.ingredients?.inci)) {
+    // 16: salicylic acid is low on the list, but the pack is sold on it, so it counts.
+    for (const p of ALL_PRODUCTS.filter((x) => x.id < 20 && x.id !== 16 && x.ingredients?.inci)) {
       const { actives } = detectActives(p.ingredients!.inci!);
       expect([p.name, acids(actives), actives.includes("vitamin-c")]).toEqual([p.name, acids(p.ingredients!.actives), p.ingredients!.actives.includes("vitamin-c")]);
     }
@@ -31,6 +32,15 @@ describe("detectActives", () => {
     expect(detectActives("Water, Phenoxyethanol, Retinol").actives).toEqual(["retinoid"]);
     expect(detectActives("Water, Homosalate").actives).toEqual(["uv-filters"]);
     expect(detectActives("Water, Phenoxyethanol, Ci 77891 (Titanium Dioxide)").actives).toEqual([]);
+  });
+});
+
+describe("compatibility notes", () => {
+  const pair = (a: number, b: number) => checkPair(stocked.find((p) => p.id === a)!, stocked.find((p) => p.id === b)!);
+  it("agree with the routines on spot care and the eye cream", () => {
+    for (const acid of [3, 4, 5]) for (const other of [6, 9]) expect([acid, other, pair(acid, other)]).toEqual([acid, other, []]);
+    expect(pair(19, 9)).toHaveLength(1);
+    expect(pair(20, 5)).toHaveLength(1);
   });
 });
 
@@ -82,7 +92,7 @@ describe("placement of a new product", () => {
 
   it("shows up in the routines, and steps in when the other one runs out", () => {
     const key = "Treatment|noite";
-    const list = [...stocked, added("Serum", [], [{ routine: key, mode: "after", ref: 16, note: "two drops" }])];
+    const list = [...stocked, added("Serum", [], [{ routine: key, mode: "after", ref: 20, note: "two drops" }])];
     const steps = designedRoutines(list).find((r) => routineKey(r) === key)!.steps;
     expect(steps[1]).toMatchObject({ num: 2, name: "New Thing", productId: 100, note: "two drops" });
     expect(steps.map((s) => s.num)).toEqual(steps.map((_, i) => i + 1));
@@ -90,9 +100,9 @@ describe("placement of a new product", () => {
     const alt = [...stocked, added("Serum", ["salicylic-acid"], [{ routine: key, mode: "instead", ref: 3, note: "" }])];
     const base = designedRoutines(alt).find((r) => routineKey(r) === key)!;
     expect(base.steps[2].note).toContain("alt: New Thing");
-    // The charcoal cleanser has salicylic acid too, so with it still in use nothing is swapped in.
+    // The cleanser has salicylic acid too, but the serum it replaces clashed with it just the same.
     const out = (ids: number[]) => currentRoutine(base, alt.map((p) => (ids.includes(p.id) ? { ...p, finished: true } : p))).steps.map((s) => s.productId);
-    expect(out([3])).not.toContain(100);
-    expect(out([3, 16])).toContain(100);
+    expect(out([3])).toContain(100);
+    expect(out([])).not.toContain(100);
   });
 });

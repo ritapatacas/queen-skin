@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { compatibilityContext } from "./compatibility";
+import { compatibilityContext, type ProductRef } from "./compatibility";
 
 const FONT_DISPLAY = "'Brandon Grotesque Bold', sans-serif";
 const FONT_LIGHT = "'Brandon Grotesque KIDS Light', sans-serif";
@@ -101,7 +101,7 @@ export function SkinChat({
   onClose: () => void;
   systemPrompt: string;
   compactPrompt: string;
-  products: { id: number; name: string }[];
+  products: ProductRef[];
 }) {
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");

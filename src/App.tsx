@@ -116,7 +116,7 @@ const TABS = [
 const OBJECTIVES_ALL = [
   { obj: "Sun Spots", priority: "Very High", products: ["CeraVe Lotion AM SPF50", "Vichy Liftactiv B3 Serum"], color: "var(--accent)" },
   { obj: "Post-Acne Marks", priority: "Very High", products: ["CeraVe Lotion AM SPF50", "Vichy Liftactiv B3 Serum", "La Roche-Posay Effaclar Sérum Ultra Concentré"], color: "var(--acne)" },
-  { obj: "Blackheads", priority: "Very High", products: ["La Roche-Posay Effaclar Sérum Ultra Concentré", "La Roche-Posay Effaclar Astringent Lotion", "Garnier Pure Active Charcoal Cleanser"], color: "var(--blackheads)" },
+  { obj: "Blackheads", priority: "Very High", products: ["La Roche-Posay Effaclar Sérum Ultra Concentré", "La Roche-Posay Effaclar Astringent Lotion", "Garnier Salicylic Cleanser", "Garnier Pure Active Charcoal Cleanser"], color: "var(--blackheads)" },
   { obj: "Dilated Pores", priority: "High", products: ["La Roche-Posay Effaclar Sérum Ultra Concentré", "La Roche-Posay Effaclar Astringent Lotion", "Galénic Pureté Sublime Peeling"], color: "var(--blackheads)" },
   { obj: "Occasional Acne", priority: "High", products: ["La Roche-Posay Effaclar Sérum Ultra Concentré", "La Roche-Posay Effaclar A.I.", "Pimple Patch"], color: "var(--acne)" },
   { obj: "Irritated Skin", priority: "Very High", products: ["La Roche-Posay Cicaplast B5 Spray", "Bioderma Hydrabio Gel-Crème"], color: "var(--irritated)" },
@@ -1731,7 +1731,7 @@ export default function App() {
         onClose={() => setChatOpen(false)}
         systemPrompt={chatSystemPrompt}
         compactPrompt={chatCompactPrompt}
-        products={products.map((p) => ({ id: p.id, name: p.name.replace(/\*/g, "") }))}
+        products={products.map((p) => ({ id: p.id, name: plainName(p), faceZones: p.faceZones, ingredients: p.ingredients }))}
       />
     </div>
   );

@@ -34,29 +34,29 @@
     "name": "*Pure Active* Charcoal Cleanser",
     "brand": "Garnier",
     "category": "Cleanser",
-    "url": "https://www.garnier.pt/pure-active",
+    "url": "https://www.garnier.pt/as-nossas-marcas/skin-active/pure-active/mascara-3em1-carvao-pure-active-intensive",
     "image": "garnier-pure-active-carbon.png",
-    "function": "Purifying cleansing with charcoal and salicylic acid — blackheads, excess oil, enlarged pores.",
+    "function": "Cleanser, scrub and mask in one, with charcoal and salicylic acid — blackheads, excess oil, enlarged pores.",
     "faceZones": [
       "forehead",
       "cheeks",
       "nose",
       "chin"
     ],
-    "frequency": "Nights with active treatments (Treatment and Blackheads nights) — first step, instead of the Blooming cleanser.",
+    "frequency": "Now and then on Treatment or Blackheads nights — first step, instead of the Salicylic Cleanser.",
     "application": "Massage onto damp skin with circular motions for 30 to 60 seconds, focusing on the T-zone. Rinse with lukewarm water. Avoid the eye contour.",
     "applicationTime": "for 30–60s",
-    "tips": "Contains salicylic acid — keep the Blooming cleanser on peeling, recovery and irritated-skin nights to avoid stacking acids.",
-    "avoids": "Do not use on irritated skin or on peeling night — use the Blooming cleanser instead.",
+    "tips": "Contains salicylic acid and scrub particles (perlite, pumice), so massage lightly — keep the Blooming cleanser on peeling, recovery and irritated-skin nights to avoid stacking acids.",
+    "avoids": "Do not use on irritated skin, on peeling night, or together with the Salicylic Cleanser — use the Blooming cleanser instead.",
     "priority": "muito_util",
     "finished": false,
     "ingredients": {
       "actives": [
         "salicylic-acid"
       ],
-      "inci": null,
-      "status": "from-app-notes",
-      "note": "Charcoal + salicylic acid (stated in the app)."
+      "inci": "Aqua/Water, Kaolin, Glycerin, Zea Mays Starch / Corn Starch, Decyl Glucoside, Perlite, Ci 77499/Iron Oxides, Sodium Laureth Sulfate, PEG-7 Glyceryl Cocoate, PEG-30 Dipolyhydroxystearate, Zinc Gluconate, Trideceth-6, Sodium Hydroxide, Pumice, Charcoal Powder, Tetrasodium EDTA, Citric Acid, Xanthan Gum, Polyglycerin-10, Polyglyceryl-10 Myristate, Polyglyceryl-10 Stearate, Acrylates/C10-30 Alkyl Acrylate Crosspolymer, Sodium Dehydroacetate, Salicylic Acid, Phenoxyethanol, Parfum/Fragrance",
+      "status": "web-complete",
+      "note": "3-in-1 wash, scrub and mask. Perlite and pumice are scrub particles. Salicylic acid is near the end of the list, but the pack is sold on it (BHA), so it counts as an active. Formula B232956/2; another list online has the same scrubs. Source: https://incidecoder.com/products/garnier-pure-active-intensive-charcoal-3-in-1 (an earlier pack of the same 3-in-1; not checked against the box)."
     }
   },
   {
@@ -64,7 +64,7 @@
     "name": "*Effaclar* Astringent Lotion",
     "brand": "La Roche-Posay",
     "category": "Exfoliant",
-    "url": "https://www.laroche-posay.pt/produto/effaclar-lotion-micro-exfoliante",
+    "url": "https://www.laroche-posay.pt/effaclar/locao-adstringente-effaclar",
     "image": "la-roche-posay-effaclar-astringent-lotion.png",
     "function": "Light chemical exfoliation, blackheads, enlarged pores.",
     "faceZones": [
@@ -75,7 +75,7 @@
     "frequency": "Once a week (Sunday) — after cleansing.",
     "application": "Apply with a cotton pad exclusively on the T-zone and cheeks. Avoid the forehead if there are no blackheads. Never apply on the eye contour. Wait 2 minutes.",
     "applicationTime": "wait 2min",
-    "tips": "Contains glycolic acid. Reinforce SPF50 the next day.",
+    "tips": "Contains LHA (a derivative of salicylic acid) and alcohol. Reinforce SPF50 the next day.",
     "avoids": "Do not combine with Effaclar Sérum, Galénic Peeling. Do not use on irritated skin.",
     "priority": "muito_util",
     "finished": false,
@@ -84,8 +84,8 @@
         "exfoliating-acid"
       ],
       "inci": "Aqua/Water/Eau, Alcohol Denat, Glycerin, Sodium Citrate, Propylene Glycol, Disodium EDTA, Capryloyl Salicylic Acid, Citric Acid, Parfum/Fragrance",
-      "status": "web-complete",
-      "note": "Full list (9 entries), consistent with the earlier partial one. Only exfoliant is capryloyl salicylic acid (LHA); no salicylic or glycolic acid. A US 'Effaclar Clarifying Lotion' is a different market version that ALSO has salicylic acid — do not assume the PT product has it. Source: inkeedecoder.com (formerly INCIDecoder), user-uploaded 2019."
+      "status": "verified",
+      "note": "Same list on laroche-posay.pt. The only exfoliant is capryloyl salicylic acid (LHA); no salicylic or glycolic acid. A US \"Effaclar Clarifying Lotion\" is a different product that also has salicylic acid."
     }
   },
   {
@@ -93,7 +93,7 @@
     "name": "Pureté Sublime *Peeling*",
     "brand": "Galénic",
     "category": "Peeling",
-    "url": "https://www.galenic.com/pt/purete-sublime",
+    "url": "https://incidecoder.com/products/galenic-purete-sublime-renewal-peel",
     "image": "galenic-purete-sublime-peeling.png",
     "function": "Cell renewal, radiance, texture improvement.",
     "faceZones": [
@@ -103,9 +103,9 @@
       "chin"
     ],
     "frequency": "Once a week (Wednesday) — after cleansing, on dry skin.",
-    "application": "Apply on completely dry skin to the cheeks, forehead, nose and chin. Massage with gentle circular motions until the enzyme granules dissolve. Wait 5 to 10 minutes and remove with lukewarm water. AVOID: eye contour (minimum 1 cm margin), lip area and nostrils, and any open active pimple. Cien Q10 can be applied normally on peeling night — the periorbital area doesn't conflict.",
-    "applicationTime": "wait 5–10min",
-    "tips": "Always follow with Cicaplast B5 Spray and then Hydrabio. SPF50 must be reinforced the next day.",
+    "application": "Apply on completely dry skin to the cheeks, forehead, nose and chin. Spread a thick layer, leave for 3 minutes — less if it stings a lot — and rinse well with water. AVOID: eye contour (minimum 1 cm margin), lip area and nostrils, and any open active pimple. Cien Q10 can be applied normally on peeling night — the periorbital area doesn't conflict.",
+    "applicationTime": "leave 3min",
+    "tips": "Contains lactic, glycolic and salicylic acid; light tingling is normal. Always follow with Cicaplast B5 Spray and then Hydrabio. SPF50 must be reinforced the next day.",
     "avoids": "Do not combine with Effaclar Sérum or Effaclar Lotion in the same routine. Do not use on irritated skin.",
     "priority": "muito_util",
     "finished": false,
@@ -124,7 +124,7 @@
     "name": "Liftactiv *B3 Serum*",
     "brand": "Vichy",
     "category": "Serum",
-    "url": "https://www.vichy.pt/liftactiv/liftactiv-b3-serum/VP004500.aspx",
+    "url": "https://www.vichy.pt/todos-os-produtos/cuidados-da-pele/seruns-faciais/sinais-de-envelhecimento/liftactiv-pigment-specialist-b3-serum-antimanchas",
     "image": "vichy-liftactiv-b3-serum.png",
     "function": "Tone evening, sun spots, photoaging.",
     "faceZones": [
@@ -137,8 +137,8 @@
     "frequency": "Morning — 2nd step after cleansing. Can also be used on recovery night (Thursday) or on nights with Collagen Specialist / Blooming Skin, where there are no exfoliating actives competing.",
     "application": "Apply to the entire face and neck. Wait 1 minute before the next step. Avoid the eye area. Not recommended on nights with Effaclar Sérum, Effaclar Lotion or Galénic Peeling — the buildup of actives on those nights adds no benefit and may cause sensitivity.",
     "applicationTime": "wait 1min",
-    "tips": "Niacinamide (B3) has no incompatibilities with collagens or peptides — it fits well on recovery nights. Visible results after 4 weeks of consistent use.",
-    "avoids": "Do not use in the same routine as Galénic Peeling or Effaclar Lotion.",
+    "tips": "Niacinamide (B3) has no incompatibilities with collagens or peptides — it fits well on recovery nights. Also contains glycolic acid, so it counts as an exfoliant. Visible results after 4 weeks of consistent use.",
+    "avoids": "Do not use in the same routine as Galénic Peeling, Effaclar Lotion or Effaclar Sérum.",
     "priority": "essencial",
     "finished": false,
     "ingredients": {
@@ -157,7 +157,7 @@
     "name": "Effaclar *Sérum* Ultra Concentré",
     "brand": "La Roche-Posay",
     "category": "Serum",
-    "url": "https://www.laroche-posay.pt/produto/effaclar-serum-ultra-concentre",
+    "url": "https://www.laroche-posay.pt/effaclar/effaclar-ultra-concentrated-serum",
     "image": "la-roche-posay-effaclar-serum-ultra-concentre.png",
     "function": "Blackheads, uneven texture, acne, enlarged pores.",
     "faceZones": [
@@ -169,7 +169,7 @@
     "frequency": "4 to 5 nights a week — 2nd step after cleansing.",
     "application": "Apply to the entire T-zone and cheeks. Avoid the periorbital area (eye contour). Wait 2 to 3 minutes before the moisturizer.",
     "applicationTime": "wait 2–3min",
-    "tips": "Contains LHA and salicylate. May cause slight initial dryness — reduce frequency if needed.",
+    "tips": "Contains glycolic acid, salicylic acid and LHA. May cause slight initial dryness — reduce frequency if needed.",
     "avoids": "Do not use on the same night as Galénic Peeling or Effaclar Lotion. Avoid the eye contour.",
     "priority": "essencial",
     "finished": false,
@@ -180,8 +180,8 @@
         "niacinamide"
       ],
       "inci": "AQUA / WATER / EAU, ALCOHOL DENAT., PROPANEDIOL, GLYCOLIC ACID, NIACINAMIDE, DIMETHYL ISOSORBIDE, PENTYLENE GLYCOL, SALICYLIC ACID, SODIUM HYDROXIDE, PEG-60 HYDROGENATED CASTOR OIL, HYDROXYETHYLPIPERAZINE ETHANE SULFONIC ACID, CITRIC ACID, PEG-30 GLYCERYL COCOATE, CAPRYLOYL SALICYLIC ACID, BIOSACCHARIDE GUM-1, MALTODEXTRIN, PHYTIC ACID, POLYQUATERNIUM-10, PARFUM / FRAGRANCE",
-      "status": "web-complete",
-      "note": "Full list, nothing masked. Glycolic acid (4th), niacinamide, salicylic acid, capryloyl salicylic acid (LHA). Contains alcohol denat. and fragrance. Source: pasted by the user from a web page."
+      "status": "verified",
+      "note": "Same list on laroche-posay.pt. Glycolic acid (4th), niacinamide, salicylic acid, capryloyl salicylic acid (LHA). Contains alcohol denat. and fragrance."
     }
   },
   {
@@ -189,7 +189,7 @@
     "name": "Effaclar *A.I.*",
     "brand": "La Roche-Posay",
     "category": "Repair",
-    "url": "https://www.laroche-posay.pt/produto/effaclar-ai",
+    "url": "https://www.laroche-posay.pt/effaclar/effaclar-ai",
     "image": "la-roche-posay-effaclar-ai.png",
     "function": "Localized treatment of active pimples.",
     "faceZones": [
@@ -199,14 +199,17 @@
     "application": "Apply ONLY on the active lesion with the product's applicator tip. Thin layer. Wait 1 to 2 minutes. Do not apply on healthy skin around the pimple.",
     "applicationTime": "wait 1–2min",
     "tips": "Most effective when applied early at the first sign of a pimple. Can be used under makeup.",
-    "avoids": "No relevant incompatibilities.",
+    "avoids": "Contains a mild exfoliating acid (LHA): not on a pimple that had the Galénic Peeling the same night, nor on irritated skin. Not under a Pimple Patch.",
     "priority": "muito_util",
     "finished": false,
     "ingredients": {
-      "actives": [],
-      "inci": null,
-      "status": "from-app-notes",
-      "note": "Spot treatment; actives not noted in the app."
+      "actives": [
+        "exfoliating-acid",
+        "niacinamide"
+      ],
+      "inci": "Aqua/Water, Cyclohexasiloxane, Isononyl Isononanoate, Propylene Glycol, Isohexadecane, Niacinamide, PEG-100 Stearate, Glyceryl Stearate, Cetyl Alcohol, Ammonium Polyacryloyldimethyl Taurate, Stearyl Alcohol, Isobutane, Sodium Hydroxide, Myristyl Alcohol, Capryloyl Glycine, Capryloyl Salicylic Acid, Citric Acid, Xanthan Gum, T-Butyl Alcohol, Acrylonitrile/Methyl Methacrylate/Vinylidene Chloride Copolymer, Salicylic Acid, Chlorhexidine Digluconate, Piroctone Olamine, Parfum/Fragrance",
+      "status": "verified",
+      "note": "Source: laroche-posay.pt. The exfoliating acid is LHA (capryloyl salicylic acid); salicylic acid only at preservative level."
     }
   },
   {
@@ -214,7 +217,7 @@
     "name": "*Pimple* Patch",
     "brand": "Garnier",
     "category": "Repair",
-    "url": "https://www.garnier.pt/pure-active",
+    "url": "https://www.garnier.pt/as-nossas-marcas/skin-active/pure-active/pimple-patch-invisivel",
     "image": "garnier-pimple-patch.png",
     "function": "Covers and protects the active pimple, absorbs fluid, speeds healing — and shields it from actives.",
     "faceZones": [
@@ -229,9 +232,9 @@
     "finished": false,
     "ingredients": {
       "actives": [],
-      "inci": null,
-      "status": "from-app-notes",
-      "note": "Hydrocolloid patch."
+      "inci": "Hydrogenated Poly(C6-20 Olefin), Cellulose Gum, Hydrogenated Styrene/Butadiene Copolymer, Paraffinum Liquidum/Mineral Oil, Pentaerythrityl Tetra-Di-T-Butyl Hydroxyhydrocinnamate",
+      "status": "verified",
+      "note": "Hydrocolloid patch, no actives. Source: garnier.pt (formula Z70052230/1)."
     }
   },
   {
@@ -239,7 +242,7 @@
     "name": "*Cicaplast* B5 Spray",
     "brand": "La Roche-Posay",
     "category": "Repair",
-    "url": "https://www.laroche-posay.pt/produto/cicaplast-b5-spray",
+    "url": "https://incidecoder.com/products/la-roche-posay-cicaplast-spray-b5",
     "image": "la-roche-posay-cicaplast-b5-spray.png",
     "function": "Skin barrier repair, irritation reduction, post-peeling support.",
     "faceZones": [
@@ -260,9 +263,9 @@
       "actives": [
         "panthenol"
       ],
-      "inci": null,
-      "status": "from-app-notes",
-      "note": "'B5' in the product name."
+      "inci": "Aqua/Water/Eau, Glycerin, Propanediol, Panthenol, Pentylene Glycol, Sodium Citrate, Mannose, Madecassoside, Manganese Gluconate, Sodium Chloride, Coco-Betaine, Copper Gluconate, Caprylyl Glycol, Citric Acid, Trisodium Ethylenediamine Disuccinate",
+      "status": "web-complete",
+      "note": "Panthenol is 4th. Another list on the same site leaves it out. Source: https://incidecoder.com/products/la-roche-posay-cicaplast-spray-b5 (same packaging as the photo; not checked against the box)."
     }
   },
   {
@@ -270,7 +273,7 @@
     "name": "*Q10* Eye Cream",
     "brand": "Cien",
     "category": "Anti-Aging",
-    "url": "https://www.lidl.pt/cien",
+    "url": "https://incidecoder.com/products/cien-q10-anti-wrinkle-eye-contour-cream",
     "image": "cien-q10-eye-cream.png",
     "function": "Hydration of the periorbital area, prevention of fine lines.",
     "faceZones": [
@@ -280,16 +283,18 @@
     "application": "Apply ONLY on the orbital bone: brow arch and the cheekbone below the eye. Never on the mobile eyelid. Small amount — the size of a grain of rice per eye. Wait 30 seconds. There's no conflict with Galénic Peeling or Effaclar Sérum because those areas are always avoided with those products.",
     "applicationTime": "wait 30s",
     "tips": "Apply with a gentle tapping motion of the little finger to avoid pulling the delicate skin. Being an isolated area, it doesn't interfere with any active in the routine.",
-    "avoids": "Do not use in the same routine as Effaclar Sérum, Effaclar Lotion or Galénic Peeling in that area.",
+    "avoids": "No conflicts, because it stays on the eye area: keep Effaclar Sérum, Effaclar Lotion and Galénic Peeling away from there.",
     "priority": "complementar",
     "finished": false,
     "ingredients": {
       "actives": [
+        "hyaluronic-acid",
+        "panthenol",
         "coenzyme-q10"
       ],
-      "inci": null,
-      "status": "from-app-notes",
-      "note": "'Q10' in the product name."
+      "inci": "Aqua, Glycerin, Persea Gratissima Oil, Caprylic/Capric Triglyceride, Cetearyl Alcohol, Cetearyl Isononanoate, Ricinus Communis Seed Oil, Butylene Glycol, Myristyl Myristate, Potassium Cetyl Phosphate, Theobroma Cacao Seed Butter, Hamamelis Virginiana Water, Phenoxyethanol, Xanthan Gum, Panthenol, Palmitic Acid, Stearic Acid, Tocopheryl Acetate, Ethylparaben, Methylparaben, Alcohol, Cera Alba, Sodium Anisate, Sodium Levulinate, Allantoin, Benzoic Acid, Sodium Hydroxide, Caffeine, Dehydroacetic Acid, Panicum Miliaceum Extract, Sodium Hyaluronate, Ubiquinone, Taurine, Tannic Acid, Potassium Sorbate, Acanthopanax Senticosus Root Extract, Chlorella Vulgaris/Lupinus Albus Protein Ferment",
+      "status": "web-complete",
+      "note": "Q10 (ubiquinone) is near the end of the list. Source: https://incidecoder.com/products/cien-q10-anti-wrinkle-eye-contour-cream (same packaging as the photo; not checked against the box)."
     }
   },
   {
@@ -297,9 +302,9 @@
     "name": "*Liftactiv* Collagen Specialist",
     "brand": "Vichy",
     "category": "Anti-Aging",
-    "url": "https://www.vichy.pt/liftactiv/liftactiv-collagen-specialist",
+    "url": "https://incidecoder.com/products/vichy-liftactiv-collagen-specialist-nuit",
     "image": "vichy-liftactiv-collagen-specialist.png",
-    "function": "Firmness, elasticity, aging prevention.",
+    "function": "Night cream for firmness, elasticity, aging prevention.",
     "faceZones": [
       "forehead",
       "cheeks",
@@ -314,9 +319,13 @@
     "priority": "complementar",
     "finished": false,
     "ingredients": {
-      "actives": [],
-      "inci": null,
-      "status": "from-app-notes"
+      "actives": [
+        "vitamin-c",
+        "hyaluronic-acid"
+      ],
+      "inci": "Aqua/Water/Eau, Dimethicone, Dipropylene Glycol, Glycerin, Zea Mays Germ Oil / Corn Germ Oil, Elaeis Guineensis Oil/Palm Oil, Alcohol Denat, Butyrospermum Parkii Butter/Shea Butter, Glyceryl Stearate, PEG-100 Stearate, Hydroxyethylpiperazine Ethane Sulfonic Acid, Myristyl Myristate, Prunus Amygdalus Dulcis Oil / Sweet Almond Oil, Cyclodextrin, Pisum Sativum Extract/Pea Extract, Resveratrol, Adenosine, Carnosine, Pentaerythrityl Tetra-Di-T-Butyl Hydroxyhydrocinnamate, Sodium Hyaluronate, Trisodium Ethylenediamine Disuccinate, Ascorbyl Glucoside, Cetyl Palmitate, Citric Acid, Acrylamide/Sodium Acryloyldimethyltaurate Copolymer, Ammonium Polyacryloyldimethyl Taurate, Caprylyl Glycol, Isohexadecane, Myristic Acid, Palmitic Acid, Polysorbate 80, Sorbitan Oleate, Sorbitan Tristearate, Stearic Acid, Polysilicone-11, Ci 15985/Yellow 6, Phenoxyethanol, Parfum/Fragrance",
+      "status": "web-complete",
+      "note": "NIGHT version (Nuit), as in the photo. Vitamin C is ascorbyl glucoside, low on the list. Vichy now sells its successor, Collagen Specialist 16 Night, which is a different formula. Source: https://incidecoder.com/products/vichy-liftactiv-collagen-specialist-nuit (same packaging as the photo; not checked against the box)."
     }
   },
   {
@@ -351,7 +360,7 @@
     "name": "*Hydrabio* Gel-Crème",
     "brand": "Bioderma",
     "category": "Moisturizer",
-    "url": "https://www.bioderma.pt/os-nossos-produtos/hydrabio/hydrabio-gel-creme",
+    "url": "https://incidecoder.com/products/bioderma-hydrabio-gel-creme",
     "image": "bioderma-hydrabio-gel-creme.png",
     "function": "Light hydration, comfort without oiliness.",
     "faceZones": [
@@ -369,10 +378,12 @@
     "priority": "essencial",
     "finished": true,
     "ingredients": {
-      "actives": [],
-      "inci": null,
-      "status": "from-app-notes",
-      "note": "No incompatibilities noted."
+      "actives": [
+        "niacinamide"
+      ],
+      "inci": "Aqua/Water/Eau, Glycerin, Isododecane, Cyclopentasiloxane, Dipropylene Glycol, Niacinamide, Squalane, Polymethylsilsesquioxane, C14-22 Alcohols, Hdi/Trimethylol Hexyllactone Crosspolymer, Ammonium Acryloyldimethyltaurate/Vp Copolymer, C30-45 Alkyl Cetearyl Dimethicone Crosspolymer, Carbomer, Pentylene Glycol, Tocopheryl Acetate, C12-20 Alkyl Glucoside, Steareth-21, Disodium Edta, Salicylic Acid, Sodium Hydroxide, Mannitol, Xylitol, Hexyldecanol, Peg/Ppg-18/18 Dimethicone, Rhamnose, Malachite Extract, Pyrus Malus (Apple) Seed Extract, Brassica Campestris (Rapeseed) Sterols, Tocopherol, Fragrance (Parfum)",
+      "status": "web-complete",
+      "note": "Salicylic acid is listed after carbomer and EDTA: preservative level, not an exfoliant. Source: https://incidecoder.com/products/bioderma-hydrabio-gel-creme (an earlier pack; not checked against the box)."
     }
   },
   {
@@ -380,7 +391,7 @@
     "name": "*Vinergetic* C+ Moisturizer",
     "brand": "Caudalie",
     "category": "Moisturizer",
-    "url": "https://www.caudalie.com/pt/rosto/hidratantes/vinergetic-c-hidratante-energizante-3-em-1.html",
+    "url": "https://incidecoder.com/products/caudalie-vinergetic-c-3-in-1-vitamin-c-moisturizer",
     "image": "caudalie-vinergetic-c-moisturizer.png",
     "function": "Hydration, vitamin C (radiance and spots), hyaluronic acid, antioxidant. Replaces Hydrabio in routines without exfoliating acids.",
     "faceZones": [
@@ -412,9 +423,9 @@
     "name": "*Vino-source* Moisturizing Sorbet",
     "brand": "Caudalie",
     "category": "Moisturizer",
-    "url": "https://www.caudalie.com/pt/vinosource-hydra",
+    "url": "https://incidecoder.com/products/caudalie-vinosource-moisturizing-sorbet",
     "image": "caudalie-vinosource.png",
-    "function": "Soothing, thirst-quenching hydration for sensitive or dehydrated skin. No actives — safe on any night.",
+    "function": "Soothing, thirst-quenching hydration for sensitive or dehydrated skin. No acids or vitamin C — safe on any night.",
     "faceZones": [
       "forehead",
       "cheeks",
@@ -430,10 +441,12 @@
     "priority": "complementar",
     "finished": false,
     "ingredients": {
-      "actives": [],
-      "inci": null,
-      "status": "from-app-notes",
-      "note": "App states: no actives."
+      "actives": [
+        "hyaluronic-acid"
+      ],
+      "inci": "Aqua/Water/Eau, Vitis Vinifera (Grape) Fruit Water, Dicaprylyl Ether, Glycerin, Butyrospermum Parkii (Shea) Butter Extract, Hexyldecanol, Hexyldecyl Laurate, Palmitoyl Grape Seed Extract, Behenyl Alcohol, Glyceryl Stearate, Acrylates/C10-30 Alkyl Acrylate Crosspolymer, Erythritol, Lecithin, Mannitol, Tocopherol, Caprylyl Glycol, Helianthus Annuus (Sunflower) Seed Oil, Xanthan Gum, Sodium Benzoate, Vitis Vinifera (Grape) Juice, Glycine Soja (Soybean) Sterols, Butylene Glycol, Chamomilla Recutita (Matricaria) Flower Extract, Sodium Hydroxide, Citric Acid, Sodium Carboxymethyl Beta-Glucan, Sodium Citrate, Sodium Phytate, Potassium Sorbate, Biosaccharide Gum-1, Sodium Hyaluronate, Sodium Levulinate, Glyceryl Caprylate, Homarine Hcl, Sodium Anisate, Alcohol, Acetyl Tetrapeptide-15, Parfum (Fragrance)",
+      "status": "web-complete",
+      "note": "No acids, vitamin C or retinoid. Contains fragrance. Caudalie now sells a similar sorbet as Vinohydra, with a slightly different list. Source: https://incidecoder.com/products/caudalie-vinosource-moisturizing-sorbet (same packaging as the photo; not checked against the box)."
     }
   },
   {
@@ -441,7 +454,7 @@
     "name": "*Vino-pure* Mattifying Fluid",
     "brand": "Caudalie",
     "category": "Moisturizer",
-    "url": "https://www.caudalie.com/pt/vinopure",
+    "url": "https://pt.caudalie.com/p/501R1/fluido-matificante-hidratante-vinopure-501r1.html",
     "image": "caudalie-vinopure.png",
     "function": "Light hydration with matte finish for oily, acne-prone skin.",
     "faceZones": [
@@ -460,8 +473,8 @@
     "ingredients": {
       "actives": [],
       "inci": "Aqua/Water/Eau, Butylene Glycol, Coco-Caprylate/Caprate, Vitis Vinifera (Grape) Fruit Water, Silica, Squalane, Glycerin, Tapioca Starch, Glyceryl Stearate, Isostearyl Isostearate, Palmitoyl Grape Seed Extract, Alcohol Denat, Acrylates/C10-30 Alkyl Acrylate Crosspolymer, Caprylyl Glycol, Xanthan Gum, Enantia Chlorantha Bark Extract, Pentylene Glycol, Potassium Cetyl Phosphate, Vitis Vinifera (Grape) Juice, Tocopherol, Helianthus Annuus (Sunflower) Seed Oil, Sodium Phytate, Citric Acid, Pelargonium Graveolens Flower Oil, Sodium Hydroxide, Sodium Carboxymethyl Beta-Glucan, Mentha Piperita (Peppermint) Oil, Citral, Cymbopogon Citratus Leaf Oil, Sodium Benzoate, Rosmarinus Officinalis (Rosemary) Leaf Oil, Citronellol, Maltodextrin, Orthosiphon Stamineus Extract, Potassium Sorbate, Lavandula Hybrida Oil, Melissa Officinalis Leaf Oil, Oleanolic Acid, Geraniol, Linalool, Limonene",
-      "status": "web-complete",
-      "note": "Full list, nothing masked ('Moisturizing Mattifying Fluid' version). It has NO salicylic acid and NO niacinamide, contrary to the app's old description. Only citric acid (pH) and oleanolic acid (plant extract, not a chemical exfoliant); contains alcohol denat. and essential oils/fragrance allergens. A different 'Skin Perfecting Mattifying Fluid' version (inkeedecoder.com, 2020) has niacinamide (10th) but also no salicylic acid. Which version she owns is unknown. src/App.tsx text was corrected to match. The explicit avoid-notes in activeRules.ts still apply as a precaution. Sources: lists pasted by the user and read from inkeedecoder.com (formerly INCIDecoder)."
+      "status": "verified",
+      "note": "Same list on pt.caudalie.com (Moisturizing Mattifying Fluid, as in the photo). No salicylic acid and no niacinamide; contains alcohol denat. and essential oils. The avoid-notes in activeRules.ts are a precaution for sensitive skin."
     }
   },
   {
@@ -469,7 +482,7 @@
     "name": "Normaderm Mattifying *Mist*",
     "brand": "Vichy",
     "category": "Mattifying Mist",
-    "url": "https://www.vichy.pt/normaderm",
+    "url": "https://incidecoder.com/products/vichy-normaderm-phytosolution-mattifying-mist",
     "image": "vichy-normaderm-mattifying-mist.png",
     "function": "Oil control, matte finish.",
     "faceZones": [
@@ -478,16 +491,17 @@
       "forehead"
     ],
     "frequency": "Before makeup or as needed throughout the day.",
-    "application": "Apply exclusively to the T-zone (forehead, nose, chin) and chin. Avoid cheeks if sensitized. Spray and wait 30 seconds.",
+    "application": "Apply exclusively to the T-zone (forehead, nose, chin). Avoid cheeks if sensitized. Spray and wait 30 seconds.",
     "applicationTime": "wait 30s",
-    "tips": "Do not apply on dry or irritated cheeks. Ideal as a setting step before foundation.",
+    "tips": "The second ingredient is alcohol, which dries the skin. Do not apply on dry or irritated cheeks. Ideal as a setting step before foundation.",
     "avoids": "Irritated skin or sensitized cheeks.",
     "priority": "complementar",
     "finished": false,
     "ingredients": {
       "actives": [],
-      "inci": null,
-      "status": "from-app-notes"
+      "inci": "Aqua/Water, Alcohol Denat, Glycerin, Capryloyl Glycine, Sodium Hydroxide, Polysorbate 20, Parfum/Fragrance",
+      "status": "web-complete",
+      "note": "Alcohol denat. is the 2nd ingredient. Contains fragrance. Source: https://incidecoder.com/products/vichy-normaderm-phytosolution-mattifying-mist (same packaging as the photo; not checked against the box)."
     }
   },
   {
@@ -495,7 +509,7 @@
     "name": "Lotion AM *SPF50*",
     "brand": "CeraVe",
     "category": "Moisturizer",
-    "url": "https://www.cerave.pt/a-nossa-gama/protecao-solar/cerave-facial-moisturising-lotion-spf50",
+    "url": "https://www.cerave.co.uk/skincare/moisturisers/am-facial-moisturising-lotion-spf50",
     "image": "cerave-lotion-am-spf50.png",
     "function": "UV protection, prevention of spots and photoaging.",
     "faceZones": [
@@ -514,11 +528,13 @@
     "finished": false,
     "ingredients": {
       "actives": [
+        "niacinamide",
+        "hyaluronic-acid",
         "uv-filters"
       ],
-      "inci": null,
-      "status": "from-app-notes",
-      "note": "SPF50 — always last step of the morning."
+      "inci": "Aqua/Water, Glycerin, Isopropyl Palmitate, Ethylhexyl Salicylate, Niacinamide, Pentylene Glycol, Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine, Butyl Methoxydibenzoylmethane, Zea Mays Starch/Corn Starch, Ethylhexyl Triazone, Potassium Cetyl Phosphate, Diisopropyl Sebacate, Oryza Sativa Cera/Rice Bran Wax, Stearic Acid, Ceramide NP, Ceramide AP, Ceramide EOP, Carbomer, Glyceryl Stearate, Cetearyl Alcohol, Triethanolamine, Behentrimonium Methosulfate, Triethyl Citrate, Sodium Hyaluronate, Sodium Lauroyl Lactylate, Myristic Acid, Cholesterol, Palmitic Acid, Tocopherol, Caprylyl Glycol, Trisodium Ethylenediamine Disuccinate, Xanthan Gum, Phytosphingosine, Acrylates/C10-30 Alkyl Acrylate Crosspolymer, Benzoic Acid, PEG-100 Stearate",
+      "status": "verified",
+      "note": "SPF50 — always last step of the morning. Ethylhexyl salicylate is a UV filter, not salicylic acid. Source: cerave.co.uk."
     }
   },
   {
@@ -534,7 +550,7 @@
       "nose",
       "chin"
     ],
-    "frequency": "Treatment and Blackheads nights — first step, as an alternative to the charcoal cleanser.",
+    "frequency": "Treatment and Blackheads nights — first step.",
     "application": "Massage gently onto wet skin, avoiding the eye contour, then rinse thoroughly with water.",
     "applicationTime": "rinse off",
     "tips": "Contains salicylic acid — keep the Blooming cleanser for peeling, recovery and irritated-skin nights.",
@@ -551,20 +567,6 @@
       "status": "verified",
       "note": "Source: https://www.garnier.co.uk/our-brands/skin-care/skin-active/salicylic-purifying-gentle-cleanser (formula Z70013967/1, also sold as Hydrating Deep Cleanser). Salicylic acid is listed near the end, so probably a low dose; counted as an active because the product is named after it."
     },
-    "placements": [
-      {
-        "routine": "Treatment|noite",
-        "mode": "instead",
-        "ref": 16,
-        "note": "gentler formula"
-      },
-      {
-        "routine": "Blackheads|noite",
-        "mode": "instead",
-        "ref": 16,
-        "note": ""
-      }
-    ],
     "id": 20,
     "finished": false
   }
